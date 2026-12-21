@@ -1,12 +1,6 @@
 require 'test_helper'
 require_relative '../support/account_examples'
 
-# Test-only bindings for the existing tables until the contest and problem ports.
-class LongProblem < ActiveRecord::Base
-  resourcify
-end unless defined?(LongProblem)
-class LongSubmission < ActiveRecord::Base; end unless defined?(LongSubmission)
-
 class MarkerPermissionsTest < ActionDispatch::IntegrationTest
   include AccountExamples
 

@@ -3,6 +3,8 @@
 class Contest < ActiveRecord::Base
   include ContestAttributes
 
+  has_many :short_problems
+  has_many :long_problems, dependent: :destroy
   has_many :user_contests
   has_many :users, through: :user_contests
 

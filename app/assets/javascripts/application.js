@@ -2,6 +2,7 @@
 //= require flowtype
 //= require katex.min
 //= require katex_render.min
+//= require contests_katex_render
 //= require random_soal
 //= require colors
 //= require validate
@@ -22,4 +23,18 @@ $(function() {
   $('#close-flash').click(function() {
     $('#flash').fadeOut('fast');
   });
+});
+
+$(document).on('click', '.add-page', function() {
+  var pages = $(this).siblings('.pages');
+  var index = (pages.data('next') || 1);
+  pages.data('next', index + 1);
+  var row = pages.children().first().clone();
+  row.find('input').each(function() {
+    this.name = this.name.replace('[0]', '[' + index + ']');
+    this.id = this.id.replace('_0_', '_' + index + '_');
+    this.value = this.type === 'file' ? '' : index + 1;
+  });
+  $('<button type="button" class="btn">Buang</button>').on('click', function() { row.remove(); }).appendTo(row);
+  pages.append(row);
 });

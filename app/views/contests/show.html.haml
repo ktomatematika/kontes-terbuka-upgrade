@@ -9,3 +9,11 @@
     - else
       %p= @contest.ended? ? 'Kontes telah selesai' : 'Kontes belum dimulai'
     = link_to 'Administrasi', admin_contest_path(@contest), class: 'btn btn-lg' if can?(:admin, @contest)
+  - if @user_contest&.currently_in_contest?
+    = render 'short_problems', short_problems: @contest.short_problems.in_time.order(:problem_no), short_submissions: @user_contest.short_submissions
+    = render 'long_problems', long_problems: @contest.long_problems.in_time.order(:problem_no), user_contest: @user_contest
+  - elsif @contest.ended? || (can?(:preview, @contest) && !@contest.started?)
+    - [@contest.short_problems, @contest.long_problems].each do |problems|
+      - problems.order(:problem_no).each do |prob|
+        %h5.problem_no No. #{prob.problem_no}
+        = latex_and_markdown :div, prob.statement

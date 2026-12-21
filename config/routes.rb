@@ -4,6 +4,13 @@ Rails.application.routes.draw do
     get "maintenance" => "application#maintenance", as: :maintenance
     resources :contests, except: :edit do
       get :admin, on: :member
+      resources :short_problems, path: 'short-problems', shallow: true, only: %i[create edit update destroy]
+      post 'short-submissions', to: 'short_submissions#create_on_contest', as: :short_submissions
+      resources :long_problems, path: 'long-problems', shallow: true, only: %i[create edit update destroy] do
+        resources :long_submissions, path: 'long-submissions', only: %i[create destroy] do
+          get '', to: 'long_submissions#download', on: :member, as: ''
+        end
+      end
       resources :user_contests, path: 'user-contests', only: %i[new create]
     end
     resources :roles, only: %i[create destroy] do

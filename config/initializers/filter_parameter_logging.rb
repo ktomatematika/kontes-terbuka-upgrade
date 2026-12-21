@@ -1,6 +1,6 @@
 # frozen_string_literal: true
 
-Rails.application.config.filter_parameters += %i[password auth_token verification salt email username redirect]
+Rails.application.config.filter_parameters += %i[password authenticity_token submission answer auth_token verification salt email username redirect]
 
 # Verification secrets are path segments, outside the normal query-string filter.
 module FilterAccountLinks

@@ -5,3 +5,6 @@
   - if can?(:update, @contest)
     = render 'edit'
     = button_to 'Hapus kontes', contest_path(@contest), method: :delete, data: { confirm: 'Hapus kontes?' }
+  - if can?(:create, ShortProblem)
+    = render 'short_problems/manage'
+    = render 'long_problems/manage'

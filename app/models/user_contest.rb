@@ -22,6 +22,8 @@
 #  fk_rails_...  (user_id => users.id) ON DELETE => cascade
 #
 class UserContest < ActiveRecord::Base
+  has_many :short_submissions
+  has_many :long_submissions
   belongs_to :user
   belongs_to :contest
 

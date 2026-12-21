@@ -15,6 +15,9 @@ class Ability
     return if impersonating
 
     can :admin, Contest
+    if user.global_role?(:problem_admin) || user.global_role?(:admin)
+      can %i[create edit update destroy], [ShortProblem, LongProblem]
+    end
 
     marking_manager_abilities(user) if user.global_role?(:marking_manager)
     admin_abilities(user) if user.global_role?(:admin)
@@ -23,7 +26,18 @@ class Ability
   private def user_abilities(user)
     user_related_user_abilities(user)
     can %i[index show], Contest
+    can :update, ShortSubmission do |record|
+      eligible?(user, record.user_contest, record.short_problem)
+    end
+    can %i[create destroy download], LongSubmission do |record|
+      eligible?(user, record.user_contest, record.long_problem)
+    end
     can %i[new create], UserContest, user_id: user.id
+  end
+
+  private def eligible?(user, entry, problem)
+    entry && problem && entry.user_id == user.id && entry.contest_id == problem.contest_id &&
+      entry.currently_in_contest? && problem.class.in_time.exists?(problem.id)
   end
 
   private def user_related_user_abilities(user)

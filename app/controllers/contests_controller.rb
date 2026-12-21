@@ -7,7 +7,10 @@ class ContestsController < ApplicationController
     head :forbidden
   end
 
-  def admin; end
+  def admin
+    @short_problems = @contest.short_problems.order(:problem_no)
+    @long_problems = @contest.long_problems.order(:problem_no)
+  end
 
   def new; end
 
