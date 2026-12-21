@@ -18,7 +18,7 @@ class ApplicationController < ActionController::Base
   private
 
   def protect_account_response
-    response.headers['Referrer-Policy'] = 'no-referrer'
+    response.headers['Referrer-Policy'] = 'strict-origin'
     no_store
   end
 

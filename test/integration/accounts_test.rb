@@ -206,6 +206,14 @@ class AccountsTest < ActionDispatch::IntegrationTest
     refute_includes request.filtered_path, 'synthetic-secret'
     previous = ApplicationController.allow_forgery_protection
     ApplicationController.allow_forgery_protection = true
+    get sign_users_path
+    assert_response :ok
+    assert_equal 'strict-origin', response.headers['Referrer-Policy']
+    token = Nokogiri::HTML(response.body).css('#login input[name="authenticity_token"]').first['value']
+    post login_users_path, params: { authenticity_token: token }, headers: { 'Origin' => 'http://localhost' }
+    assert_redirected_to sign_users_path(anchor: 'login')
+    post login_users_path, params: { authenticity_token: token }, headers: { 'Origin' => 'null' }
+    assert_response 422
     post login_users_path, params: { username: 'missing', password: 'synthetic' }
     assert_response 422
   ensure
