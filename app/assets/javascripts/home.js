@@ -28,3 +28,21 @@ $(function() {
   fill_home_text();
   $(window).one('pagehide', function() { clearInterval(timer); });
 });
+
+$(function() {
+  var clock = $('#contest-countdown');
+  if (!clock.length) { return; }
+  var end = new Date(clock.data('deadline'));
+  function update() {
+    var now = new Date();
+    if (now >= end) {
+      clock.text('Waktu Anda telah habis');
+      clearInterval(timer);
+    } else {
+      clock.text('Batas waktu: ' + indo_go_to(now, end));
+    }
+  }
+  var timer = setInterval(update, 1000);
+  update();
+  $(window).one('pagehide', function() { clearInterval(timer); });
+});

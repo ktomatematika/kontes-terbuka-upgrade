@@ -108,4 +108,25 @@ class DocumentsTest < ActionDispatch::IntegrationTest
     get image_user_about_user_path(@admin)
     assert_response :forbidden
   end
+
+  test 'legacy review reports files, versions and queue classes without replay or writes' do
+    @contest.update_columns(problem_pdf_file_name: 'a.PDF', problem_pdf_content_type: 'application/pdf',
+                            problem_pdf_file_size: @pdf.size)
+    file = @storage.join('contest_files', 'problems', @contest.id.to_s, 'soal.PDF')
+    FileUtils.mkdir_p(file.dirname)
+    FileUtils.cp(@pdf, file)
+    version = LegacyReview::Version.create!(item_type: 'Contest', event: 'update', item_id: @contest.id,
+                                             object: 'opaque history')
+    old = ContestJob.create!(queue: "contest_#{@contest.id}", handler: 'opaque legacy task')
+    report = LegacyReview.new(@storage).report
+    item = report[:files].find { |row| row[:id] == @contest.id && row[:field] == :problem_pdf }
+    assert_equal 'rename', item[:status]
+    assert_equal Digest::SHA256.file(@pdf).hexdigest, item[:sha256]
+    assert_equal 1, report[:legacy_jobs]['contest']
+    assert_equal 1, report[:versions][['Contest', 'update']]
+    assert_equal 'opaque history', version.reload.object
+    assert_equal 'opaque legacy task', old.reload.handler
+    assert file.file?
+    refute file.sub_ext('.pdf').exist?
+  end
 end

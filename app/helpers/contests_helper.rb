@@ -43,10 +43,6 @@ module ContestsHelper
               image_tag('1hal1soal.png', alt: 'Penjelasan 1 soal di 1 halaman', class: 'img-responsive'))
   end
 
-  def create_data_row(data, cell)
-    tag.tr { safe_join(data.map { |value| content_tag(cell, value.to_s) }) }
-  end
-
   def percentage(num)
     number_to_percentage(num * 100, precision: 2)
   end

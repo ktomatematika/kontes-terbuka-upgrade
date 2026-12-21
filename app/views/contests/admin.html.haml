@@ -4,12 +4,13 @@
   %p Jumlah peserta: #{@contest.user_contests.count}
   - if can?(:update, @contest)
     = render 'edit'
+    - locked = @contest.result_released? || FeedbackAnswer.where(feedback_question_id: @contest.feedback_questions.select(:id)).exists?
     - @contest.feedback_questions.each do |question|
       %p= question.question
-      - unless @contest.result_released
+      - unless locked
         = link_to 'Ubah', edit_contest_feedback_question_path(@contest, question)
-        = button_to 'Hapus pertanyaan', contest_feedback_question_path(@contest, question), method: :delete
-    - unless @contest.result_released
+        = button_to 'Hapus pertanyaan', contest_feedback_question_path(@contest, question), method: :delete, data: { confirm: 'Hapus pertanyaan?' }
+    - unless locked
       = render 'feedback_questions/manage'
       = form_tag copy_contest_feedback_questions_path(@contest) do
         = select_tag :other_contest_id, options_from_collection_for_select(Contest.where.not(id: @contest.id), :id, :name)

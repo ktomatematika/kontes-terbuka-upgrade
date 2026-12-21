@@ -16,6 +16,6 @@
       - fba_object = FeedbackAnswer.find_by feedback_question: q,
         user_contest: @user_contest
       - answer = fba_object && fba_object.answer
-      %p.feedback-label= q
-      = text_area_tag "feedback_answer[#{q.id}]", answer, class: 'form-control feedback-input'
+      = label_tag "feedback_answer_#{q.id}", q.question, class: "feedback-label"
+      = text_area_tag "feedback_answer[#{q.id}]", answer, id: "feedback_answer_#{q.id}", class: 'form-control feedback-input'
     = f.submit 'Kirim', class: 'btn'

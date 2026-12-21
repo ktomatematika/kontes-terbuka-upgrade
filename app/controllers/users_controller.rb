@@ -63,7 +63,21 @@ class UsersController < ApplicationController
   end
 
   def show
-    head :not_acceptable unless request.format.html?
+    return head :not_acceptable unless request.format.html?
+
+    @user_contests = UserContest.from(UserContest.processed, :user_contests)
+                                .joins(:contest).where(user: @user, contests: { result_released: true })
+                                .preload(:contest).order(contest_id: :desc)
+                                .paginate(page: profile_page(:page_history), per_page: 20)
+    return unless can?(:show_full, @user)
+
+    @point_transactions = @user.point_transactions.order(created_at: :desc, id: :desc)
+                               .paginate(page: profile_page(:page_transactions), per_page: 5)
+  end
+
+  private def profile_page(key)
+    value = params[key].to_s
+    value.match?(/\A[1-9]\d{0,8}\z/) ? value.to_i : 1
   end
 
   def edit; end

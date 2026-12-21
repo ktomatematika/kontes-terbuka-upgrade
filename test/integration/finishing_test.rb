@@ -119,4 +119,34 @@ class FinishingTest < ActionDispatch::IntegrationTest
     delete contest_clear_long_path(other)
     assert_empty other.long_problems.reload
   end
+
+  test 'history shares awards only after publication and limits scores to authorized viewers' do
+    login(member('Reader11'))
+    get user_path(@user)
+    assert_select '#contest-history tbody tr', count: 0
+    publish
+    get user_path(@user)
+    assert_select '#contest-history td', 'Perak'
+    assert_select '#contest-history td', count: 2
+    assert_select '#point-history', count: 0
+    delete logout_users_path
+    login(@user)
+    get user_path(@user)
+    assert_select '#contest-history td', '5/7'
+    assert_select '#point-history'
+  end
+
+  test 'manual upload form is restricted and never overwrites answers' do
+    login(@user)
+    get new_long_submission_path
+    assert_response :forbidden
+    delete logout_users_path
+    organizer
+    get new_long_submission_path, params: { contest_id: @contest.id, username: @user.username, problem_no: 1 }
+    assert_response :success
+    assert_select 'input[name=manual]', count: 0
+    @contest.long_problems.create!(problem_no: 2, statement: 'Second')
+    get new_long_submission_path, params: { contest_id: @contest.id, username: @user.username, problem_no: 2 }
+    assert_select 'input[name=manual]', count: 1
+  end
 end

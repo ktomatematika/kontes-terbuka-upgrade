@@ -131,4 +131,54 @@ class ContestJobsTest < ActionDispatch::IntegrationTest
     assert_equal [other.email], captures.pluck('to')
     assert_empty ContestJob.local.where('attempts > 0').pluck(:last_error)
   end
+
+  test 'expiry worker leaves verified registrations intact' do
+    pending = User.create!(registration('Pending11'))
+    activated = User.create!(registration('Enabled11'))
+    [pending, activated].each(&:send_verify_email)
+    activated.enable
+    travel 8.hours
+    drain
+    refute User.exists?(pending.id)
+    assert User.exists?(activated.id)
+  end
+
+  test 'contest notification opens the login return path then enrollment' do
+    other = member('Visitor11')
+    ContestDelivery.new(@contest).notify(Notification.find_by!(event: 'contest_started'))
+    message = captures.find { |m| m['to'] == other.email }
+    path = URI(message.fetch('text')[%r{http://[^\s]+}]).request_uri
+    get path
+    assert_redirected_to login_users_path(redirect: path)
+    post login_users_path, params: { username: other.username, password: 'test-password', redirect: path }
+    assert_redirected_to path
+    follow_redirect!
+    assert_redirected_to new_contest_user_contest_path(@contest)
+    post contest_user_contests_path(@contest)
+    assert @contest.user_contests.exists?(user: other)
+  end
+
+  test 'legacy points survive retries and contest name changes' do
+    publish
+    @contest.award_points
+    @contest.update!(name: 'Revised')
+    @contest.award_points
+    assert_equal 5, @user.point
+  end
+
+  test 'end tasks remove organizer entries and preserve participant evidence' do
+    admin = member('Organizer11')
+    admin.add_role(:panitia)
+    admin.add_role(:problem_admin)
+    @contest.user_contests.create!(user: admin)
+    path = @root.join('contest_files', 'problems', @contest.id.to_s, 'soal.pdf')
+    FileUtils.mkdir_p(path.dirname)
+    FileUtils.cp(Rails.root.join('test/fixtures/files/a.pdf'), path)
+    travel_to @contest.end_time
+    drain
+    assert_empty ContestJob.local.where('attempts > 0').pluck(:last_error)
+    assert_equal [@user.id], @contest.user_contests.pluck(:user_id)
+    assert_equal [admin.email], captures.pluck('to')
+    assert_equal path.binread, @root.glob('snapshots/*/*/problems/soal.pdf').sole.binread
+  end
 end

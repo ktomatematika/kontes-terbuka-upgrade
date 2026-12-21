@@ -45,6 +45,7 @@ Rails.application.routes.draw do
       end
       resources :user_contests, path: 'user-contests', only: %i[new create]
     end
+    resources :long_submissions, only: :new
     resources :roles, only: %i[create destroy] do
       get '', to: 'roles#manage', on: :collection, as: ''
     end

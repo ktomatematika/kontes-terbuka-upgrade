@@ -29,20 +29,42 @@ class LongSubmissionsController < ApplicationController
                 notice: 'Nilai berhasil diupdate!'
   end
 
+  def new
+    authorize! :manual_upload, LongSubmission
+    @long_problem = LongProblem.find_by(contest_id: params[:contest_id], problem_no: params[:problem_no])
+    return unless @long_problem
+
+    @user_contest = @long_problem.contest.user_contests.find_by(user: User.find_by(username: params[:username]))
+    return unless @user_contest
+
+    @long_submission = @user_contest.long_submissions.find_or_initialize_by(long_problem: @long_problem)
+  end
+
   def create
     @long_problem = LongProblem.find(params[:long_problem_id])
-    entry = current_user.user_contests.find_by!(contest_id: @long_problem.contest_id)
+    manual = params[:manual] == '1'
+    if manual
+      authorize! :manual_upload, LongSubmission
+      entry = @long_problem.contest.user_contests.find(params[:user_contest_id])
+    else
+      entry = current_user.user_contests.find_by!(contest_id: @long_problem.contest_id)
+    end
     raise CanCan::AccessDenied unless params[:user_contest_id].to_s == entry.id.to_s
 
     entry.with_lock do
       @long_submission = entry.long_submissions.build(long_problem: @long_problem)
-      authorize! :create, @long_submission
+      return head :conflict if manual && @long_problem.contest.reload.result_released?
+      authorize! :create, @long_submission unless manual
       @long_submission.assign_attributes(long_submission_params)
       pages = @long_submission.submission_pages
       return head :unprocessable_entity if pages.empty? || pages.map(&:page_number).uniq.size != pages.size
       return head :content_too_large if pages.sum { |p| p.submission_file_size.to_i } > 10.megabytes
       return head :conflict if entry.long_submissions.exists?(long_problem: @long_problem)
       return head :unprocessable_entity unless @long_submission.save
+    end
+    if manual
+      Ajat.info "manual_upload|actor:#{current_user.id}|entry:#{entry.id}|problem:#{@long_problem.id}"
+      return redirect_to admin_contest_path(@long_problem.contest), notice: 'Jawaban bagian B berhasil diupload!'
     end
     redirect_to @long_problem.contest, notice: 'Jawaban bagian B berhasil diupload!'
   end

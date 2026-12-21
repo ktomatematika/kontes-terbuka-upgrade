@@ -1,0 +1,34 @@
+.container
+  %h2 New LongSubmission
+
+  = form_tag(new_long_submission_path, method: :get) do
+    .form-group
+      = label_tag :username, 'Username'
+      = text_field_tag :username, params[:username], class: 'form-control'
+    .form-group
+      = label_tag :contest_id, 'Kontes'
+      = select_tag :contest_id,
+        options_for_select(Contest.order(id: :desc).pluck(:name, :id), params[:contest_id]),
+        class: 'form-control'
+    .form-group
+      = label_tag :problem_no, 'Problem no.'
+      = text_field_tag :problem_no, params[:problem_no], class: 'form-control'
+    = submit_tag 'Submit', class: 'btn'
+
+  - if @long_problem
+    %h3 Statement
+    = latex_and_markdown :div, @long_problem.statement
+
+    - if @user_contest.nil?
+      %p.text-danger
+        UserContest tidak ditemukan. Apakah user #{params[:username]} sudah
+        mengikuti kontes (#{Contest.find params[:contest_id]})?
+
+    - elsif @long_problem.contest.result_released?
+      %p Hasil sudah diumumkan.
+    - elsif @long_submission.new_record?
+      %h3 Upload untuk #{params[:username]}
+      = render 'upload', ls: @long_submission, lp: @long_problem, uc: @user_contest, manual: true
+    - else
+      %p Jawaban sudah ada.
+      = link_to 'Lihat', long_submission_path(@long_submission)

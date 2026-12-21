@@ -1,5 +1,6 @@
 class FeedbackQuestionsController < ApplicationController
-  before_action :load_contest
+  around_action :lock_contest
+  before_action :require_editable
   before_action :load_question, only: %i[edit update destroy]
   rescue_from CanCan::AccessDenied do
     head :forbidden
@@ -29,25 +30,27 @@ class FeedbackQuestionsController < ApplicationController
     source = Contest.find(params[:other_contest_id])
     return head :unprocessable_entity if source == @contest
 
-    @contest.with_lock do
-      source.feedback_questions.order(:id).pluck(:question).each do |question|
-        @contest.feedback_questions.find_or_create_by!(question: question)
-      end
+    source.feedback_questions.order(:id).pluck(:question).each do |question|
+      @contest.feedback_questions.find_or_create_by!(question: question)
     end
     finish
   end
 
   def destroy_on_contest
-    @contest.with_lock { @contest.feedback_questions.destroy_all }
+    @contest.feedback_questions.destroy_all
     finish
   end
 
   private
 
-  def load_contest
+  def lock_contest
     @contest = Contest.find(params[:contest_id])
     authorize! :update, @contest
-    head :conflict if @contest.result_released
+    @contest.with_lock { yield }
+  end
+
+  def require_editable
+    head :conflict if @contest.result_released || FeedbackAnswer.where(feedback_question_id: @contest.feedback_questions.select(:id)).exists?
   end
 
   def load_question

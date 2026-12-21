@@ -13,3 +13,11 @@
   - User.joins(:referrer).group('referrers.name').count.each do |name, count|
     %p= "#{name} (#{count})"
   = button_to 'Reset Lainnya', reset_referrers_path, method: :delete, data: { confirm: 'Reset Lainnya?' }
+  = link_to 'New LongSubmission', new_long_submission_path, class: 'btn' if can?(:manual_upload, LongSubmission)
+  %h2 Daftar Panitia
+  - User.joins(:roles).merge(Role.global.where(name: 'panitia')).order(:username).each do |person|
+    %p= link_to person.username, user_path(person)
+  %h2 Koreksian
+  - LongProblem.includes(:contest).order(contest_id: :desc, problem_no: :asc).each do |problem|
+    - if can?(:mark, problem)
+      %p= link_to "#{problem.contest.name} — #{problem.problem_no}", long_problem_long_submissions_path(problem)

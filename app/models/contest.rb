@@ -81,9 +81,10 @@ class Contest < ActiveRecord::Base
   def award_points
     with_lock do
       user_contests.processed.each do |uc|
-        PointTransaction.find_or_create_by!(user_id: uc.user_id, description: "#{self} [#{id}]") do |row|
-          row.point = uc.contest_points
-        end
+        records = PointTransaction.where(user_id: uc.user_id)
+        next if records.exists?(description: to_s) || records.where('description LIKE ?', "% [#{id}]").exists?
+
+        records.create!(description: "#{self} [#{id}]", point: uc.contest_points)
       end
     end
   end

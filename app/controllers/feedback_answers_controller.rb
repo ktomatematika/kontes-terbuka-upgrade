@@ -14,7 +14,10 @@ class FeedbackAnswersController < ApplicationController
     answers = params.require(:feedback_answer)
     return head :unprocessable_entity unless answers.is_a?(ActionController::Parameters)
 
-    @user_contest.with_lock do
+    @contest.with_lock do
+      return head :forbidden unless @contest.result_released && !@contest.feedback_closed?
+
+      @user_contest.lock!
       answers.each_pair do |id, answer|
         unless answer.is_a?(String) && id.match?(/\A\d+\z/)
           raise ActionController::BadRequest
@@ -52,6 +55,8 @@ class FeedbackAnswersController < ApplicationController
   end
 
   def require_participant
+    return head :forbidden if masq_username
+
     @user_contest = current_user.user_contests.find_by(contest: @contest)
     head :forbidden unless @user_contest && @contest.result_released && !@contest.feedback_closed?
   end

@@ -18,6 +18,7 @@ module UserPasswordVerification
     return if enabled? || verification.blank? || verification_expired?
 
     AccountDelivery.deliver(self, :send_verify_email, verification)
+    ContestJob.schedule_expiry(self)
   end
 
   def verification_expired?

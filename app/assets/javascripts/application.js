@@ -44,3 +44,7 @@ $(document).on('click', '.add-page', function() {
   $('<button type="button" class="btn">Buang</button>').on('click', function() { row.remove(); }).appendTo(row);
   pages.append(row);
 });
+
+$(document).on('click', 'button[data-confirm], input[type=submit][data-confirm]', function(event) {
+  if (!window.confirm(this.dataset.confirm)) event.preventDefault();
+});
