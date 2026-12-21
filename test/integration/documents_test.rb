@@ -104,6 +104,11 @@ class DocumentsTest < ActionDispatch::IntegrationTest
     assert_select 'img[src*="about-user"]', count: 1
     get image_user_about_user_path(@admin)
     assert_equal image.binread, response.body.b
+    get portrait_path(@admin.reload.about_user)
+    assert_response :success
+    assert_equal 'image/png', response.media_type
+    width, height = response.body.b[16, 8].unpack('NN')
+    assert_operator [width, height].max, :<=, 150
     login(@participant)
     get image_user_about_user_path(@admin)
     assert_response :forbidden

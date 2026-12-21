@@ -78,6 +78,10 @@ class Contest < ActiveRecord::Base
   })
 
 
+  def feedback_locked?
+    result_released? || FeedbackAnswer.where(feedback_question_id: feedback_questions.select(:id)).exists?
+  end
+
   def award_points
     with_lock do
       user_contests.processed.each do |uc|

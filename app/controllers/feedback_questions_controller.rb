@@ -50,7 +50,7 @@ class FeedbackQuestionsController < ApplicationController
   end
 
   def require_editable
-    head :conflict if @contest.result_released || FeedbackAnswer.where(feedback_question_id: @contest.feedback_questions.select(:id)).exists?
+    head :conflict if @contest.feedback_locked?
   end
 
   def load_question

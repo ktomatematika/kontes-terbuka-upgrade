@@ -45,7 +45,7 @@ class AboutUsersController < ApplicationController
     raise PrivateFiles::Invalid unless fields[:image] || @about_user.image_file_name
 
     @about_user.update!(fields.permit(:name, :description, :is_alumni))
-    @about_user.store_file(:image, fields[:image], %w[image/png image/jpeg]) if fields[:image]
+    @about_user.update_image!(fields[:image]) if fields[:image]
     redirect_to user_path(@user)
   end
 end

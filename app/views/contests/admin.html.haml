@@ -4,7 +4,7 @@
   %p Jumlah peserta: #{@contest.user_contests.count}
   - if can?(:update, @contest)
     = render 'edit'
-    - locked = @contest.result_released? || FeedbackAnswer.where(feedback_question_id: @contest.feedback_questions.select(:id)).exists?
+    - locked = @contest.feedback_locked?
     - @contest.feedback_questions.each do |question|
       %p= question.question
       - unless locked

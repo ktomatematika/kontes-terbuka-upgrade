@@ -1,6 +1,6 @@
 class HomeController < ApplicationController
   include AdminChanges
-  skip_before_action :require_login, only: %i[privacy terms contact faq book donate about]
+  skip_before_action :require_login, only: %i[privacy terms contact portrait faq book donate about]
 
   rescue_from CanCan::AccessDenied do
     audit_masq(action_name, session[:masq_target_id], 'denied')
@@ -21,6 +21,14 @@ class HomeController < ApplicationController
   def faq; end
   def donate; end
   def book; end
+
+  def portrait
+    profile = AboutUser.joins(:user).where(users: { enabled: true, verification: nil }).find(params[:id])
+    path = profile.thumbnail
+    return head :not_found unless path&.file?
+
+    send_file path.to_s, type: 'image/png', disposition: 'inline'
+  end
 
   def about
     @alumni, @team = AboutUser.joins(:user).where(users: { enabled: true, verification: nil })
