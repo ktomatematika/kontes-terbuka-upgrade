@@ -9,6 +9,8 @@
 //= require sign
 //= require sign_validator
 //= require password_validator
+//= require clickable_row
+//= require users_index
 
 $(function() {
   $('body').flowtype({

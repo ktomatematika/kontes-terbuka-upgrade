@@ -182,7 +182,7 @@ class AccountsTest < ActionDispatch::IntegrationTest
     assert_equal user.auth_token, cookies[:auth_token]
   end
 
-  test 'member actions are unavailable to guests and other accounts' do
+  test 'guests require login and peers have limited read-only access' do
     owner = member
     other = member('Other001')
     actions = [[:get, user_path(owner)], [:get, edit_user_path(owner)], [:patch, user_path(owner)],
@@ -193,7 +193,14 @@ class AccountsTest < ActionDispatch::IntegrationTest
       assert_response :redirect
     end
     login(other)
-    actions.each do |verb, path|
+    get user_path(owner)
+    assert_response :ok
+    assert_includes response.body, owner.school
+    refute_includes response.body, owner.email
+    refute_includes response.body, owner.fullname
+    assert_select 'a[href=?]', edit_user_path(owner), count: 0
+    assert_select 'a[href=?]', change_password_user_path(owner), count: 0
+    actions.drop(1).each do |verb, path|
       public_send(verb, path)
       assert_response :not_found
       refute_includes response.body, owner.email

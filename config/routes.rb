@@ -7,7 +7,7 @@ Rails.application.routes.draw do
     %w[terms syarat ketentuan].each { |r| get "/#{r}", to: 'home#terms' }
     %w[contact kontak hubungi].each { |r| get "/#{r}", to: 'home#contact' }
 
-    resources :users, only: %i[new create show edit update], constraints: { id: /\d+(?:-[a-zA-Z0-9]+)?/ } do
+    resources :users, only: %i[index new create show edit update], constraints: { id: /\d+(?:-[a-zA-Z0-9]+)?/ } do
       member do
         get 'change-password', to: 'users#change_password'
         post 'change-password', to: 'users#process_change_password'

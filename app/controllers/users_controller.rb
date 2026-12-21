@@ -5,7 +5,7 @@ class UsersController < ApplicationController
 
   GUEST_ACTIONS = %i[new check_unique create process_forgot_password reset_password process_reset_password verify].freeze
   skip_before_action :require_login, only: GUEST_ACTIONS
-  before_action :load_and_authorize_user, except: GUEST_ACTIONS + [:maintenance]
+  before_action :load_and_authorize_user, except: GUEST_ACTIONS + %i[index maintenance]
   rate_limit to: 60, within: 1.minute, only: :check_unique, name: 'availability'
   rate_limit to: 15, within: 1.minute, only: %i[create process_forgot_password], name: 'delivery'
 
@@ -25,7 +25,28 @@ class UsersController < ApplicationController
     registration_failed
   end
 
-  def show; end
+  def index
+    authorize! :index, User
+    authorize! :index_full, User if params[:hide_disabled]
+    return head :not_acceptable unless request.format.html?
+
+    params[:search] = '' unless params[:search].is_a?(String) && params[:search].valid_encoding?
+    page = params[:page].to_s
+    params[:page] = page.match?(/\A-?\d{1,9}\z/) ? [page.to_i.abs, 1].max : 1
+    @users = User.where(enabled: true)
+                 .where("username LIKE '%' || ? || '%' OR fullname ILIKE '%' || ? || '%'",
+                        params[:search].downcase, params[:search])
+                 .paginate(page: params[:page], per_page: 50)
+                 .order(:username)
+                 .includes(:province, :status, :roles)
+  rescue CanCan::AccessDenied
+    head :forbidden
+  end
+
+  def show
+    head :not_acceptable unless request.format.html?
+  end
+
   def edit; end
 
   def update

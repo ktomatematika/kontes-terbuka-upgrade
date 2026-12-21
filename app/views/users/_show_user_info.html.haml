@@ -1,8 +1,10 @@
 %h2 Info
-%p= "Nama lengkap: #{@user.fullname}"
-%p= "Email: #{@user.email}"
+%p= "Nama lengkap: #{@user.fullname}" if can? :show_full, @user
+%p= "Email: #{@user.email}" if can? :show_full, @user
 %p Provinsi: #{@user.province}
 %p Status: #{@user.status}
 %p Sekolah/institusi: #{@user.school}
-= link_to 'Edit Profil', edit_user_path(@user), class: 'btn'
-= link_to 'Ganti Password', change_password_user_path(@user), class: 'btn'
+- if can? :edit, @user
+  = link_to 'Edit Profil', edit_user_path(@user), class: 'btn'
+- if can? :change_password, @user
+  = link_to 'Ganti Password', change_password_user_path(@user), class: 'btn'

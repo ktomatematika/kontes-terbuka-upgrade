@@ -47,6 +47,13 @@ module ApplicationHelper
                 class: (%w[latex text-justify] + classes)
   end
 
+  # Helper with settings for will_paginate.
+  def paginate(objects, param = 'page')
+    will_paginate objects, previous_label: '←', next_label: '→',
+                           link_separator: '', class: 'pagination has-shade',
+                           inner_window: 2, outer_window: 0, param_name: param
+  end
+
   # Helper to display classes according to the user's state.
   def row_classes(user, starting_classes = [])
     starting_classes.tap do |sc|
