@@ -1,8 +1,9 @@
 # frozen_string_literal: true
 
 class ApplicationController < ActionController::Base
+  include Impersonation
   protect_from_forgery with: :exception
-  before_action :protect_account_response, :require_login
+  before_action :protect_account_response, :resolve_impersonation, :require_login
   skip_before_action :require_login, only: :maintenance
   around_action :set_timezone
   before_action :set_color
@@ -20,13 +21,6 @@ class ApplicationController < ActionController::Base
   def protect_account_response
     response.headers['Referrer-Policy'] = 'strict-origin'
     no_store
-  end
-
-  def current_user
-    return @current_user if defined?(@current_user)
-
-    token = cookies[:auth_token]
-    @current_user = User.includes(:roles, :color).find_by(auth_token: token, enabled: true, verification: nil) if token.present?
   end
 
   def require_login

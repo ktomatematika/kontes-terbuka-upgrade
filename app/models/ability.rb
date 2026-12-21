@@ -3,14 +3,17 @@
 class Ability
   include CanCan::Ability
 
-  def initialize(user)
+  def initialize(user, impersonating: false)
     return unless user&.enabled? && user.verification.nil?
 
     user_abilities(user)
+    cannot %i[change_password process_change_password], User if impersonating
     marker_abilities(user)
     return unless user.global_role?(:panitia)
 
     panitia_abilities(user)
+    return if impersonating
+
     marking_manager_abilities(user) if user.global_role?(:marking_manager)
     admin_abilities(user) if user.global_role?(:admin)
   end
@@ -31,6 +34,7 @@ class Ability
   end
 
   private def admin_abilities(_user)
+    can :masq, Application
     can :manage, Role
     can %i[edit update edit_credentials], User
   end

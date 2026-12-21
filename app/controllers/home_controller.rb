@@ -1,7 +1,43 @@
 class HomeController < ApplicationController
+  include AdminChanges
   skip_before_action :require_login, only: %i[privacy terms contact]
+
+  rescue_from CanCan::AccessDenied do
+    audit_masq(action_name, session[:masq_target_id], 'denied')
+    head :forbidden
+  end
 
   def privacy; end
   def terms; end
   def contact; end
+
+  def admin
+    authorize! :masq, Application
+  end
+
+  def masq
+    authorize! :masq, Application
+    name = params[:username]
+    target = as_admin do
+      active_accounts.find_by(username: name.downcase) if name.is_a?(String) && name.present?
+    end
+    if !target || target.id == actor.id
+      audit_masq('start', target&.id, 'rejected')
+      return redirect_to admin_path, alert: 'Ga ketemu usernya :('
+    end
+
+    reset_session
+    session[:masq_login] = Digest::SHA256.hexdigest(actor.auth_token)
+    session[:masq_target_id] = target.id
+    audit_masq('start', target.id, 'success')
+    redirect_to root_path
+  end
+
+  def unmasq
+    raise CanCan::AccessDenied unless masq_username
+
+    audit_masq('exit', current_user.id, 'success')
+    reset_session
+    redirect_to root_path, notice: 'Unmasq!'
+  end
 end

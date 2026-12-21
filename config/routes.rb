@@ -5,6 +5,9 @@ Rails.application.routes.draw do
     resources :roles, only: %i[create destroy] do
       get '', to: 'roles#manage', on: :collection, as: ''
     end
+    get '/penguasa', to: 'home#admin', as: :admin
+    post '/masq', to: 'home#masq'
+    delete '/masq', to: 'home#unmasq'
     root 'welcome#index'
     %w[privacy privasi].each { |r| get "/#{r}", to: 'home#privacy' }
     %w[terms syarat ketentuan].each { |r| get "/#{r}", to: 'home#terms' }

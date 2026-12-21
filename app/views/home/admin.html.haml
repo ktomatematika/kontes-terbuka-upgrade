@@ -1,0 +1,11 @@
+.container
+  %h1 Admin
+  - if can? :masq, Application
+    = form_tag masq_path, class: 'form-horizontal' do
+      .form-group
+        .col-sm-4
+          = label_tag :username, 'Username'
+          = text_field_tag 'username', nil, class: 'form-control'
+        .col-sm-2
+          = submit_tag 'Masq', class: 'btn'
+  .clearfix

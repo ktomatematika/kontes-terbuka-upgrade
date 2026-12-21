@@ -242,3 +242,15 @@ th {
 .ganti-soal {
   cursor: pointer;
 }
+
+#masq-banner {
+  position: sticky;
+  top: 80px;
+  z-index: 1031;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 1em;
+  padding: 6px 12px;
+}

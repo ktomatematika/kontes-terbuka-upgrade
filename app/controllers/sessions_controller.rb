@@ -27,8 +27,9 @@ class SessionsController < ApplicationController
   end
 
   def destroy
-    current_user.with_lock do
-      current_user.rotate_auth_token! if current_user.auth_token == cookies[:auth_token]
+    audit_masq('logout', current_user.id, 'success') if masq_username
+    actor.with_lock do
+      actor.rotate_auth_token! if actor.auth_token == cookies[:auth_token]
     end
     cookies.delete(:auth_token)
     reset_session

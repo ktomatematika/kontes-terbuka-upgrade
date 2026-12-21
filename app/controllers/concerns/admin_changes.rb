@@ -3,6 +3,8 @@
 module AdminChanges
   # Serialize privileged changes, then recheck the cookie and grants under lock.
   def as_admin
+    raise CanCan::AccessDenied if masq_username
+
     User.transaction do
       User.connection_pool.with_connection do |db|
         db.execute('SELECT pg_advisory_xact_lock(20261221, 52)')
@@ -16,7 +18,7 @@ module AdminChanges
   end
 
   def audit_change(operation, target, outcome)
-    Ajat.info "admin_change|actor:#{current_user.id}|target:#{target&.id}|operation:#{operation}|outcome:#{outcome}"
+    Ajat.info "admin_change|actor:#{actor.id}|target:#{target&.id}|operation:#{operation}|outcome:#{outcome}"
   end
 
   private :as_admin, :audit_change
