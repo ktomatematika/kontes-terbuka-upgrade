@@ -5,7 +5,7 @@ class UsersController < ApplicationController
 
   GUEST_ACTIONS = %i[new check_unique create process_forgot_password reset_password process_reset_password verify].freeze
   skip_before_action :require_login, only: GUEST_ACTIONS
-  before_action :load_owner, except: GUEST_ACTIONS + [:maintenance]
+  before_action :load_and_authorize_user, except: GUEST_ACTIONS + [:maintenance]
   rate_limit to: 60, within: 1.minute, only: :check_unique, name: 'availability'
   rate_limit to: 15, within: 1.minute, only: %i[create process_forgot_password], name: 'delivery'
 
@@ -57,9 +57,14 @@ class UsersController < ApplicationController
 
   private
 
-  def load_owner
-    @user = current_user
-    head :not_found unless [@user.id.to_s, @user.to_param].include?(params[:id])
+  def load_and_authorize_user
+    id = params[:id].to_s.split('-', 2).first
+    @user = id == current_user.id.to_s ? current_user : User.find_by(id: id)
+    return head :not_found unless @user && [@user.id.to_s, @user.to_param].include?(params[:id])
+
+    authorize! action_name.to_sym, @user
+  rescue CanCan::AccessDenied
+    head :not_found
   end
 
   # Local stand-in only. Production registration stays unrouted pending reCAPTCHA.

@@ -26,7 +26,7 @@ class ApplicationController < ActionController::Base
     return @current_user if defined?(@current_user)
 
     token = cookies[:auth_token]
-    @current_user = User.find_by(auth_token: token, enabled: true, verification: nil) if token.present?
+    @current_user = User.includes(:roles, :color).find_by(auth_token: token, enabled: true, verification: nil) if token.present?
   end
 
   def require_login
