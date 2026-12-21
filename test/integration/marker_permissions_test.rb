@@ -2,7 +2,6 @@ require 'test_helper'
 require_relative '../support/account_examples'
 
 # Test-only bindings for the existing tables until the contest and problem ports.
-class Contest < ActiveRecord::Base; end unless defined?(Contest)
 class LongProblem < ActiveRecord::Base
   resourcify
 end unless defined?(LongProblem)

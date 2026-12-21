@@ -42,6 +42,8 @@
 #  fk_rails_...  (status_id => statuses.id) ON DELETE => nullify
 #
 class User < ActiveRecord::Base
+  has_many :user_contests
+  has_many :contests, through: :user_contests
   include UserPasswordVerification
   rolify before_add: :before_add_method
 

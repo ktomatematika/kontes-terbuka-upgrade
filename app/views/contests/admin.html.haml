@@ -1,0 +1,7 @@
+.container
+  %h1= @contest.name
+  = link_to 'Kembali', contest_path(@contest)
+  %p Jumlah peserta: #{@contest.user_contests.count}
+  - if can?(:update, @contest)
+    = render 'edit'
+    = button_to 'Hapus kontes', contest_path(@contest), method: :delete, data: { confirm: 'Hapus kontes?' }

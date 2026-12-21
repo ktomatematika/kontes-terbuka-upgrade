@@ -1,4 +1,5 @@
 Rails.application.configure do
+  config.cache_store = :memory_store
   # Avoid logging SQL binds containing credentials or account tokens.
   config.log_level = :info
   config.enable_reloading = false

@@ -14,12 +14,16 @@ class Ability
     panitia_abilities(user)
     return if impersonating
 
+    can :admin, Contest
+
     marking_manager_abilities(user) if user.global_role?(:marking_manager)
     admin_abilities(user) if user.global_role?(:admin)
   end
 
   private def user_abilities(user)
     user_related_user_abilities(user)
+    can %i[index show], Contest
+    can %i[new create], UserContest, user_id: user.id
   end
 
   private def user_related_user_abilities(user)
@@ -35,11 +39,13 @@ class Ability
 
   private def admin_abilities(_user)
     can :masq, Application
+    can %i[new create update edit destroy preview], Contest
     can :manage, Role
     can %i[edit update edit_credentials], User
   end
 
   private def marking_manager_abilities(_user)
+    can :preview, Contest
     can %i[assign_markers create_marker remove_marker], Role
   end
 

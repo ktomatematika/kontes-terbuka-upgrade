@@ -5,11 +5,11 @@ class DateToIndoTest < ActiveSupport::TestCase
     instant = Time.utc(2026, 1, 31, 16, 15)
     assert_equal "Sabtu, 31 Januari 2026 jam 23:15 WIB", instant.in_time_zone("Asia/Jakarta").to_indo
     assert_equal "Minggu, 1 Februari 2026 jam 00:15 WITA", instant.in_time_zone("Asia/Makassar").to_indo
-    assert_equal "Minggu, 1 Februari 2026 jam 10:15 WIT", instant.in_time_zone("Asia/Jayapura").to_indo
+    assert_equal "Minggu, 1 Februari 2026 jam 01:15 WIT", instant.in_time_zone("Asia/Jayapura").to_indo
   end
 
-  test "preserve legacy right padding pending a separate formatting decision" do
+  test "display valid local contest hours and minutes" do
     time = Time.find_zone!("Asia/Jakarta").local(2026, 8, 17, 9, 5)
-    assert_equal "Senin, 17 Agustus 2026 jam 90:50 WIB", time.to_indo
+    assert_equal "Senin, 17 Agustus 2026 jam 09:05 WIB", time.to_indo
   end
 end

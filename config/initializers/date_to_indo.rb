@@ -9,7 +9,7 @@ module ActiveSupport
                      Jumat Sabtu]
 
       "#{long_days[wday]}, #{day} #{months[month - 1]} #{year} " \
-      "jam #{hour.to_s.ljust(2, '0')}:#{min.to_s.ljust(2, '0')} #{zone}"
+      "jam #{hour.to_s.rjust(2, '0')}:#{min.to_s.rjust(2, '0')} #{zone}"
     end
   end
 end

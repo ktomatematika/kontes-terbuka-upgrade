@@ -2,6 +2,10 @@ Rails.application.routes.draw do
   get "up" => "rails/health#show", as: :rails_health_check
   if Rails.env.development? || Rails.env.test?
     get "maintenance" => "application#maintenance", as: :maintenance
+    resources :contests, except: :edit do
+      get :admin, on: :member
+      resources :user_contests, path: 'user-contests', only: %i[new create]
+    end
     resources :roles, only: %i[create destroy] do
       get '', to: 'roles#manage', on: :collection, as: ''
     end
