@@ -1,6 +1,6 @@
 class HomeController < ApplicationController
   include AdminChanges
-  skip_before_action :require_login, only: %i[privacy terms contact]
+  skip_before_action :require_login, only: %i[privacy terms contact faq book donate about]
 
   rescue_from CanCan::AccessDenied do
     audit_masq(action_name, session[:masq_target_id], 'denied')
@@ -16,6 +16,15 @@ class HomeController < ApplicationController
       entry = current_user.user_contests.find_by(contest: @next_important_contest)
       @deadline = [entry&.end_time, @next_important_contest.end_time].compact.min
     end
+  end
+
+  def faq; end
+  def donate; end
+  def book; end
+
+  def about
+    @alumni, @team = AboutUser.joins(:user).where(users: { enabled: true, verification: nil })
+                              .order(:name).partition(&:is_alumni)
   end
 
   def privacy; end

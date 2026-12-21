@@ -1,0 +1,10 @@
+- content_for :page_attributes do
+  info-page
+- if current_user.nil?
+  - content_for :page_attributes do
+    nav-logo-only
+
+.container
+  %h1 FAQ
+  #categories
+  #faq-entries

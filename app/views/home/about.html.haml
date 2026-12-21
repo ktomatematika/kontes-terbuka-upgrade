@@ -1,0 +1,26 @@
+- content_for :page_attributes do
+  info-page
+- if current_user.nil?
+  - content_for :page_attributes do
+    nav-logo-only
+
+
+
+.container
+  %h1 Tentang Kami
+  %p
+    Kontes Terbuka Olimpiade Matematika adalah sebuah inisiatif yang
+    dilaksanakan Tim Olimpiade Matematika Indonesia, perkumpulan
+    pemenang olimpiade matematika nasional (OSN) dan internasional
+    (IMO). Kontes bulanan ini diadakan secara online dan gratis bagi
+    semua orang. Selain itu, kontes ini berisi soal-soal berkualitas
+    yang sangat cocok untuk persiapan OSN tingkat kabupaten, provinsi,
+    maupun nasional.
+
+  - [['Tim Kami', @team], ['Alumni Tim Kami', @alumni]].each do |title, people|
+    %h2= title
+    .row
+      - people.each do |person|
+        %article.col-md-4.col-sm-6
+          %h3= person.name
+          %p= person.description

@@ -1,4 +1,5 @@
 //= link_tree ../images .png
+//= link_tree ../images/buku .jpg
 //= link welcome-bg.jpg
 //= link favicon/favicon.ico
 //= link favicon/safari-pinned-tab.svg

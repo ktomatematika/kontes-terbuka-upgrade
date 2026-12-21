@@ -41,3 +41,12 @@
       = render 'application/referrer_nag'
 
     = yield
+    - unless yield(:page_attributes).split.include?('no-footer')
+      %footer.app-footer
+        = link_to 'Tentang', about_path
+        = link_to 'FAQ', faq_path
+        = link_to 'Buku', book_path
+        = link_to 'Donasi', donate_path
+        = link_to 'Kontak', contact_path
+        = link_to 'Privasi', privacy_path
+        = link_to 'Ketentuan', terms_path

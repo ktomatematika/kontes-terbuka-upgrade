@@ -25,6 +25,10 @@
             %h2#next-contest-name Tunggu kontes kami selanjutnya!
             %h3#next-contest-time Kami sedang mempersiapkan banyak hal di balik tirai!
 
+        %section.home-section
+          %h2 Buku KTOM
+          %p Anda juga bisa #{link_to 'membeli buku kami', book_path} yang berisi kumpulan materi, soal, solusi, maupun tips dan trik olimpiade matematika!
+          = link_to image_tag('buku/buku5.png', alt: 'Buku KTOM 5', class: 'img-buku-ktom img-responsive center-block'), book_path
       .col-md-4
         %section.home-section#prev-contests
           %h2 Kontes-kontes sebelumnya
@@ -33,3 +37,10 @@
           - @prev_contests.each do |c|
             %h5= link_to c.name, c
           %p= link_to 'Daftar kontes', contests_path
+        %section.home-section
+          %h2 Discord KTOM
+          %a{ href: 'https://bit.ly/discordKTOM' } Bergabunglah dengan server Discord KTOM!
+        %section.home-section#iklan-lomba
+          %h2 Kontes Tersponsori
+          %h3 PEMNAS UB 2025 (arsip)
+          = image_tag 'sponsor.png', class: 'img-responsive center-block', alt: 'PEMNAS UB 2025'

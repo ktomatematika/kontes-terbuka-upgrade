@@ -53,6 +53,10 @@ Rails.application.routes.draw do
     delete '/masq', to: 'home#unmasq'
     root 'welcome#index'
     %w[home rumah utama].each { |r| get "/#{r}", to: 'home#index' }
+    %w[faq faqs pertanyaan].each { |r| get "/#{r}", to: 'home#faq' }
+    %w[book books buku].each { |r| get "/#{r}", to: 'home#book' }
+    %w[donate donasi sumbang].each { |r| get "/#{r}", to: 'home#donate' }
+    %w[about tentang].each { |r| get "/#{r}", to: 'home#about' }
     %w[privacy privasi].each { |r| get "/#{r}", to: 'home#privacy' }
     %w[terms syarat ketentuan].each { |r| get "/#{r}", to: 'home#terms' }
     %w[contact kontak hubungi].each { |r| get "/#{r}", to: 'home#contact' }

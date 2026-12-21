@@ -9,6 +9,8 @@
 //= require date_methods
 //= require welcome
 //= require home
+//= require faq_entries
+//= require faq
 //= require validate
 //= require validator
 //= require sign
