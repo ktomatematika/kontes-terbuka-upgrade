@@ -17,3 +17,14 @@ Baseline `b62597d` includes the strict-origin fix. Original reference `fcf48b95`
 ## Verification
 
 The isolated Step 4 baseline passed 28 tests and 415 assertions. Run bin/verify with the check prefix on port 3100. AbilityTest covers owner-only mutations. AccountsTest covers the changed peer profile and protected actions. DirectoryTest covers guest redirects, filtering, pagination, malformed input, private fields, staff revocation and scoped roles. Repeat the participant and staff browser checks at Step 5.4 before sign-off.
+
+### Verified on the development host
+
+Clean clones on the isolated check databases passed the following runs.
+
+| Commit | Tests | Assertions | Failures / errors / skips |
+| --- | ---: | ---: | --- |
+| `5ea50b6` owner checks | 29 | 434 | 0 / 0 / 0 |
+| `049ff4e` directory and profiles | 33 | 512 | 0 / 0 / 0 |
+
+Both databases matched 154 catalog entries and 124 migration versions. Eager loading and the HTTP checks for /up, /maintenance and /users/sign passed. The directory run also confirmed that GET /users redirects guests to login. Browser acceptance and activation remain scheduled for 5.4.
