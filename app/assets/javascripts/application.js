@@ -1,4 +1,4 @@
-//= require jquery
+//= require jquery3
 //= require flowtype
 //= require katex.min
 //= require katex_render.min

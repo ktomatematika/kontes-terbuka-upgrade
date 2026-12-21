@@ -23,7 +23,7 @@ welcome#index. GET /up stays independent of this layout.
 | app/views/layouts/application.html.haml | Retain head, CSRF, body attributes, essential data, navbar logo, flash and yield. Render only links with working targets. Return the logo to root_path when the welcome page exists. |
 | app/assets/images | Original logo, maintenance illustration and favicon tree. Normalize browserconfig.xml.erb line endings. |
 | app/assets/stylesheets | Original _colors and body_attributes. Limit application.scss includes to shared styles. |
-| app/assets/javascripts | Load only the preview dependencies, FlowType sizing and flash behavior. Keep the random_soal problem list, seconds-based choice and click handler. Use jQuery ready until navigation events are restored. Two clicks in the same second can display the same problem. |
+| app/assets/javascripts | Select jQuery 3.7.1 explicitly because the gem defaults to 1.12.4. Load only the preview dependencies, FlowType sizing and flash behavior. Keep the random_soal problem list, seconds-based choice and click handler. Use jQuery ready until navigation events are restored. Two clicks in the same second can display the same problem. |
 | vendor/assets | Original FlowType, KaTeX scripts, stylesheet and fonts. No third-party network calls are needed. |
 
 ## Deferred owners
