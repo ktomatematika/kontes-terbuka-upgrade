@@ -92,11 +92,16 @@ class DocumentsTest < ActionDispatch::IntegrationTest
   end
 
   test 'organizer image is restricted to own profile' do
+    get user_path(@admin)
+    assert_select 'img[src*="about-user"]', count: 0
     get edit_user_about_user_path(@admin)
     assert_response :success
     image = Rails.root.join('app/assets/images/logo.png')
-    post user_about_user_path(@admin), params: { about_user: { name: 'Admin', description: 'KTOM', image: upload(image) } }
+    post user_about_user_path(@admin), params: { about_user: { name: 'Admin', description: 'Panitia KTOM', image: upload(image) } }
     assert_redirected_to user_path(@admin)
+    follow_redirect!
+    assert_select 'p', text: 'Panitia KTOM'
+    assert_select 'img[src*="about-user"]', count: 1
     get image_user_about_user_path(@admin)
     assert_equal image.binread, response.body.b
     login(@participant)
