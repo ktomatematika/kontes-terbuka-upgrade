@@ -56,3 +56,22 @@ Run `bash ~/codex-ws/browser-52/run.sh` from SSH with the Step 5.1 Chromium runt
 ### Host verification
 
 Clean clone `c49748b` passed all 39 tests, 677 assertions, zero failures, errors or skips (seed 53463). Both isolated check databases verified 154 catalog entries and 124 migration versions. Eager loading, /up, /maintenance, /users/sign and the guest redirect from /users passed.
+
+### Step 5.2 browser results
+
+Chromium 161 passed the two-session role and account tests on commit `c49748b`. The screenshots under `browser-52/run.hz01HzYD` show the expected rejection of a dependent-role removal and the admin edit form.
+
+# Step 5.3 — Admin impersonation
+
+The original HomeController and layout supply the POST /masq and DELETE /masq actions, Masq form and Unmasq control. GET /penguasa currently hosts only the admin impersonation form. Restore the remaining dashboard sections and their separate permissions with the corresponding modules.
+
+- Require both active global panitia and admin grants. Reject self, missing, disabled and recovery-pending targets. Resolve the username once and store the immutable target ID alongside a fingerprint of the admin login in the Rails session. Never issue the target's authentication cookie.
+- Validate the real actor, login fingerprint, permission and target on each application request. If any check fails, discard the session and redirect with 303. The pending action never runs as the actor. Logout still invalidates the actor's token. Normal exit resets the session and leaves the real account signed in.
+- Use the target's profile, timezone, theme and ordinary permissions. A persistent banner shows both usernames and a CSRF-protected exit form. Ordinary profile edits affect the target. Suppress the credential fields and password controls. Block role changes, nested impersonation, sign-in, registration and password or verification flows even when the target is also an admin.
+- Log start, exit, logout, blocked operations and invalidation through Ajat with internal IDs and outcomes. No database, dependency or service configuration changes.
+
+Run `bash ~/codex-ws/check-ktom-5-3.sh` against the isolated check databases. Run `bash ~/codex-ws/browser-53/run.sh` separately on port 3100. The browser runner reuses the Step 5.1 Chromium runtime and Step 5.2 disposable admin setup. Keep Step 4 on port 3000 until 5.4.
+
+### Host verification
+
+The clean clone at `9c95e5f` passed 47 tests and 807 assertions with no failures, errors or skips (seed 16345). The development and test check databases each matched 154 catalog entries and 124 migration versions. Eager loading and all four HTTP checks passed. The candidate assets also compiled successfully.
