@@ -40,6 +40,7 @@ Rails.application.routes.draw do
     post '/masq', to: 'home#masq'
     delete '/masq', to: 'home#unmasq'
     root 'welcome#index'
+    %w[home rumah utama].each { |r| get "/#{r}", to: 'home#index' }
     %w[privacy privasi].each { |r| get "/#{r}", to: 'home#privacy' }
     %w[terms syarat ketentuan].each { |r| get "/#{r}", to: 'home#terms' }
     %w[contact kontak hubungi].each { |r| get "/#{r}", to: 'home#contact' }

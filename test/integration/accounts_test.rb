@@ -19,7 +19,8 @@ class AccountsTest < ActionDispatch::IntegrationTest
 
   test 'original registration, verification, profile, logout and sign in by email' do
     get root_path
-    assert_redirected_to sign_users_path
+    assert_response :ok
+    assert_select 'header.teaser'
     get register_users_path
     assert_redirected_to sign_users_path(anchor: 'register')
     get login_users_path

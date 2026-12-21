@@ -7,6 +7,17 @@ class HomeController < ApplicationController
     head :forbidden
   end
 
+  def index
+    @next_important_contest = Contest.next_important_contest
+    @prev_contests = Contest.where('end_time < ?', Time.zone.now)
+                            .limit(8).order('end_time desc')
+
+    if @next_important_contest
+      entry = current_user.user_contests.find_by(contest: @next_important_contest)
+      @deadline = [entry&.end_time, @next_important_contest.end_time].compact.min
+    end
+  end
+
   def privacy; end
   def terms; end
   def contact; end

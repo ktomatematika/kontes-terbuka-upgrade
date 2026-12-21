@@ -6,6 +6,9 @@
 //= require contest_result_tabs
 //= require random_soal
 //= require colors
+//= require date_methods
+//= require welcome
+//= require home
 //= require validate
 //= require validator
 //= require sign

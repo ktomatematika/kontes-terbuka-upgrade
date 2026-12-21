@@ -1,0 +1,60 @@
+@import 'colors';
+
+.home-section {
+  background: #fff;
+  border: 1px solid #000;
+  border-radius: 0.75em;
+  margin-top: 1em;
+  padding: 1em;
+  text-align: center;
+
+  h1,
+  h2,
+  h3 {
+    margin-top: 0;
+  }
+}
+
+#home-btn-daftar {
+  white-space: normal !important;
+  word-wrap: break-word;
+}
+
+#fb-box {
+  margin-top: 1em;
+}
+
+#img-promo-kontes {
+  margin-bottom: 0.5em;
+}
+
+#iklan-lomba {
+  cursor: pointer;
+  padding-left: 2em;
+  padding-right: 2em;
+}
+
+#home-btn-daftar {
+  @media (max-width: 400px) {
+    font-size: 1em;
+  }
+}
+
+#home-container {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 767px) {
+  body[home-page] {
+    padding-top: 0;
+
+    .navbar-fixed-top { position: static; }
+    .navbar-form {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-around;
+      gap: 8px;
+    }
+  }
+}

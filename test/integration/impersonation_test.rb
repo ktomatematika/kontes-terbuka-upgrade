@@ -27,7 +27,9 @@ class ImpersonationTest < ActionDispatch::IntegrationTest
   test 'effective identity controls views and owner actions until explicit exit' do
     start
     get root_path
-    assert_redirected_to user_path(@target)
+    assert_redirected_to home_path
+    follow_redirect!
+    assert_select '#greeting h1', text: "Halo, #{@target}"
     get user_path(@target)
     assert_select '#masq-banner strong', text: 'admin001 sebagai target01'
     assert_select '#masq-banner form[action=?]', masq_path
@@ -44,7 +46,9 @@ class ImpersonationTest < ActionDispatch::IntegrationTest
     assert_redirected_to root_path
     assert_nil session[:masq_target_id]
     get root_path
-    assert_redirected_to user_path(@admin)
+    assert_redirected_to home_path
+    follow_redirect!
+    assert_select '#greeting h1', text: "Halo, #{@admin}"
     get admin_path
     assert_select 'form[action=?]', masq_path
     assert_select '#masq-banner', count: 0
@@ -61,7 +65,9 @@ class ImpersonationTest < ActionDispatch::IntegrationTest
     delete masq_path
     assert_response :forbidden
     get root_path
-    assert_redirected_to user_path(@target)
+    assert_redirected_to home_path
+    follow_redirect!
+    assert_select '#greeting h1', text: "Halo, #{@target}"
   end
 
   test 'self, unknown, pending and recovery targets are rejected' do
@@ -119,7 +125,9 @@ class ImpersonationTest < ActionDispatch::IntegrationTest
     assert_nil session[:masq_target_id]
     @admin.add_role(:admin)
     get root_path
-    assert_redirected_to user_path(@admin)
+    assert_redirected_to home_path
+    follow_redirect!
+    assert_select '#greeting h1', text: "Halo, #{@admin}"
   end
 
   test 'invalid target does not fall back to admin for a pending write' do
@@ -138,6 +146,7 @@ class ImpersonationTest < ActionDispatch::IntegrationTest
     assert_response :see_other
     assert_nil session[:masq_target_id]
     get root_path
-    assert_redirected_to sign_users_path
+    assert_response :ok
+    assert_select 'header.teaser'
   end
 end

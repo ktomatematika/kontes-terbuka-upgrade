@@ -1,0 +1,34 @@
+- content_for :page_attributes do
+  home-page
+
+- contest = @next_important_contest
+.container#home-container
+
+  %header#greeting
+    %h1 Halo, #{current_user}
+
+  %main
+    .row
+      .col-md-8
+        %section.home-section#this-contest
+          - if contest
+            #home-contest-data{ data: { start: contest.start_time.iso8601, end: @deadline.iso8601, result: contest.result_time.iso8601, released: contest.result_released, result_label: contest.result_time.to_indo } }
+            %h2#next-contest-name= contest.name
+            %h3#next-contest-time
+              - if contest.ended? && !contest.result_released
+                Hasil diumumkan paling telat #{contest.result_time.to_indo}
+              - else
+                #{contest.start_time.to_indo} – #{@deadline.to_indo}
+            = link_to contest.result_released ? 'Hasil sudah diumumkan!' : 'Lihat kontes', contest_path(contest), class: 'btn btn-lg update-regularly', id: 'home-btn-daftar'
+          - else
+            %h2#next-contest-name Tunggu kontes kami selanjutnya!
+            %h3#next-contest-time Kami sedang mempersiapkan banyak hal di balik tirai!
+
+      .col-md-4
+        %section.home-section#prev-contests
+          %h2 Kontes-kontes sebelumnya
+          - if @prev_contests.any?
+            Soal-soal kontes sebelumnya bisa diperoleh di sini!
+          - @prev_contests.each do |c|
+            %h5= link_to c.name, c
+          %p= link_to 'Daftar kontes', contests_path

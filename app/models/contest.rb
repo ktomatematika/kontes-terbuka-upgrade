@@ -5,6 +5,22 @@ class Contest < ActiveRecord::Base
   include ContestFiles
   after_destroy_commit { FileUtils.rm_f(results_location) }
 
+  def self.next_contest
+    Contest.where('end_time > ?', Time.zone.now).order('end_time').first
+  end
+
+  def self.next_important_contest
+    next_feedback = Contest.where('feedback_time > ?', Time.zone.now)
+                           .order('feedback_time').first
+    next_end = Contest.where('end_time > ?', Time.zone.now)
+                      .order('end_time').first
+    return next_end if next_feedback.nil?
+    return next_feedback if next_end.nil?
+    return next_feedback if next_feedback.feedback_time < next_end.end_time
+
+    next_end
+  end
+
   has_many :feedback_questions
   validate :result_released_when_contest_ended
   def result_released_when_contest_ended

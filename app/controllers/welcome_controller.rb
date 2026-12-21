@@ -2,7 +2,9 @@ class WelcomeController < ApplicationController
   skip_before_action :require_login
 
   def index
-    redirect_to current_user ? user_path(current_user) : sign_users_path
+    return redirect_to home_path if current_user
+
+    @next_contest = Contest.next_contest
   end
 
   def sign
