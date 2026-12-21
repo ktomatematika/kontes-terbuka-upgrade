@@ -1,0 +1,27 @@
+[Unit]
+Description=KTOM development Rails application (Puma)
+Wants=ktom-postgresql.service
+After=ktom-postgresql.service
+PartOf=ktom-postgresql.service
+RequiresMountsFor=/home/ktom/codex-ws/kontes-terbuka-upgrade
+
+[Service]
+Type=exec
+User=ktom
+WorkingDirectory=/home/ktom/codex-ws/kontes-terbuka-upgrade
+Environment=HOME=/home/ktom
+Environment=PATH=/home/ktom/.local/share/ktom-upgrade/ruby/bin:/usr/lib/postgresql/18/bin:/usr/bin:/bin
+Environment=RAILS_ENV=development
+Environment=RAILS_LOG_TO_STDOUT=1
+Environment=RAILS_MAX_THREADS=3
+ExecStartPre=/usr/lib/postgresql/18/bin/psql -X -h /home/ktom/.local/share/ktom-upgrade/socket -U ktom_app -d kontes_terbuka_upgrade_development -c "SELECT 1"
+ExecStart=/home/ktom/.local/share/ktom-upgrade/ruby/bin/bundle exec puma -e development -b tcp://127.0.0.1:3000 -t 1:3 config.ru
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=60
+NoNewPrivileges=yes
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

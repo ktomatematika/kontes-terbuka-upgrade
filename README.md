@@ -43,3 +43,30 @@ KTOM_DB_PREFIX=kontes_terbuka_upgrade_check PORT=3100 bin/verify
 ```
 
 Expect the two smoke tests to pass and GET /up to return 200. The check databases are separate from ordinary development and test data. Do not run concurrent checks with the same prefix.
+
+## Step 1.5 — Persistent development services
+
+On the ktom development host, stop any manual Rails server with Ctrl+C. Run the following as ktom from /home/ktom/codex-ws/kontes-terbuka-upgrade in an interactive SSH session.
+
+```bash
+bin/install-services
+```
+
+The installer checks the units before installing them under /etc/systemd/system. It briefly stops the manually started private PostgreSQL 18 cluster, which disconnects its clients. Finish current transactions first. The data directory, peer authentication and existing databases stay in place. Both services run as ktom, start at boot and restart after failure. The installer checks the development database, service status, loopback listener and HTTP response. Run it again to refresh the unit files. If the PostgreSQL unit itself changed, restart it explicitly.
+
+Use the same SSH tunnel to 127.0.0.1 port 3000. Puma runs in development mode with code reloading. Restart after changes to boot configuration or gems. Keep this development endpoint private.
+
+```bash
+bin/check-services
+sudo systemctl restart ktom-upgrade
+sudo journalctl -u ktom-upgrade -u ktom-postgresql -n 50 --no-pager
+sudo journalctl -fu ktom-upgrade
+```
+
+Run bin/check-services again after a reboot. It reports current memory, CPU time, restart counts and swap. For a live view use `systemd-cgtop`. The verifier uses port 3101 and a separate PID file so it can run alongside the persistent application. Use the service manager for the database while the units are enabled. Starting the database alone after a manual stop requires starting the Rails service again.
+
+To return to manual operation, disable both units and start the same cluster using the shell setup above. No data directory needs to be recreated.
+
+```bash
+sudo systemctl disable --now ktom-upgrade.service ktom-postgresql.service
+```
