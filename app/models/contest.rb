@@ -3,6 +3,8 @@
 class Contest < ActiveRecord::Base
   include ContestAttributes
   include ContestFiles
+  after_save { ContestJob.schedule(self) }
+  after_destroy { ContestJob.where(queue: "#{ContestJob::PREFIX}#{id}").delete_all }
   after_destroy_commit { FileUtils.rm_f(results_location) }
 
   def self.next_contest

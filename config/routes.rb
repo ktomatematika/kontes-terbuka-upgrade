@@ -12,6 +12,8 @@ Rails.application.routes.draw do
         get 'reports', to: 'contests#download_reports'
       end
       get :summary, on: :member
+      post :refresh, on: :member
+      post :send_certificates, on: :member
       resources :feedback_questions, path: 'feedback-questions', except: %i[index new show] do
         post :copy, on: :collection, action: :copy_across_contests
         delete '', on: :collection, action: :destroy_on_contest
@@ -57,6 +59,16 @@ Rails.application.routes.draw do
 
     delete 'referrers/reset', to: 'home#reset_referrers', as: :reset_referrers
     resources :users, only: %i[index new create show edit update destroy], constraints: { id: /\d+(?:-[a-zA-Z0-9]+)?/ } do
+      resources :user_notifications, path: '/user-notifications',
+                                     only: %i[index create] do
+        collection do
+          delete 'delete', to: 'user_notifications#delete'
+          get '/unsubscribe_from_all_notifications/:token', to: 'user_notifications#unsubscribe_from_all_notifications',
+                                                            as: :unsubscribe_from_all_notifications
+          get '/unsubscribe_from_one_notification/:token/', to: 'user_notifications#unsubscribe_from_one_notification',
+                                                            as: :unsubscribe_from_one_notification
+        end
+      end
       resource :about_user, path: 'about-user', only: %i[create edit update destroy] do
         get :image
       end

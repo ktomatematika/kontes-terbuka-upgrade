@@ -1,0 +1,10 @@
+.container
+  %h1 Ganti Notifikasi
+  - Notification.order(:id).each do |n|
+    %section.notification
+      %h3= n.description
+      - if @subscriptions.include?(n.id)
+        = button_to 'Matikan', delete_user_user_notifications_path(current_user), method: :delete, params: { notification_id: n.id }, class: 'btn btn-default'
+      - else
+        = button_to 'Aktifkan', user_user_notifications_path(current_user), params: { notification_id: n.id }, class: 'btn btn-primary'
+  = link_to 'Kembali', user_path(current_user), class: 'btn'

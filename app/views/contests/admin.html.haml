@@ -39,3 +39,7 @@
   - if can?(:clear_short, @contest) && !@contest.started?
     = button_to 'Hapus semua isian', contest_clear_short_path(@contest), method: :delete, data: { confirm: 'Hapus semua isian?' }
     = button_to 'Hapus semua uraian', contest_clear_long_path(@contest), method: :delete, data: { confirm: 'Hapus semua uraian?' }
+  - if can?(:refresh, @contest) && @contest.result_released?
+    = button_to 'Perbarui hasil', refresh_contest_path(@contest)
+    - if @contest.feedback_closed?
+      = button_to 'Kirim sertifikat', send_certificates_contest_path(@contest)

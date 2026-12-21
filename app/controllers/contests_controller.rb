@@ -21,6 +21,20 @@ class ContestsController < ApplicationController
     @long_problems = @contest.long_problems.order(:problem_no)
   end
 
+  def refresh
+    return head :conflict unless @contest.result_released?
+
+    ContestJob.enqueue(@contest, 'refresh')
+    redirect_to admin_contest_path(@contest), notice: 'Pembaruan dijadwalkan.'
+  end
+
+  def send_certificates
+    return head :conflict unless @contest.result_released? && @contest.feedback_closed?
+
+    ContestJob.enqueue(@contest, 'certificates')
+    redirect_to admin_contest_path(@contest), notice: 'Sertifikat dijadwalkan.'
+  end
+
   def summary
     admin
     @scores = Array.new(@contest.max_score + 1, 0)

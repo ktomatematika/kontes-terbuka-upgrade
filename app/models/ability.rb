@@ -62,7 +62,7 @@ class Ability
     can %i[mark autofill upload_report download_submissions], LongProblem
     can :download_marking_scheme, Contest
     can :masq, Application
-    can %i[new create update edit destroy preview], Contest
+    can %i[new create update edit destroy preview refresh send_certificates], Contest
     can :manage, Role
     can %i[edit update edit_credentials destroy], User
   end

@@ -8,3 +8,5 @@
   = link_to 'Edit Profil', edit_user_path(@user), class: 'btn'
 - if can? :change_password, @user
   = link_to 'Ganti Password', change_password_user_path(@user), class: 'btn'
+- if current_user == @user && !masq_username
+  = link_to 'Ganti Notifikasi', user_user_notifications_path(@user), class: 'btn'

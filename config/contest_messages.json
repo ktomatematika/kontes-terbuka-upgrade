@@ -1,0 +1,42 @@
+{
+  "email_template": "Salam sejahtera,\n\n#{text}\n\nSalam,\nTim KTO Matematika",
+  "email_template_with_unsubscribe_urls": "Salam sejahtera,\n\n#{text}\n\nSalam,\nTim KTO Matematika\n\nAnda menerima email ini karena Anda subscribe ke notifikasi kontes kami. Klik link ini untuk berhenti menerima notifikasi jenis ini\n#{unsubscribe_from_one_notification_url}\nAtau Klik link ini untuk berhenti menerima email dari kami:\n #{unsubscribe_from_all_notifications_url}",
+  "email_notifications": {
+    "contest_starting": {
+      "subject": "Kontes dimulai dalam waktu #{time_text}",
+      "text": "Hanya mengingatkan saja, #{@contest} akan dimulai #{time_text} kemudian. Siapkan segala peralatan dan alat perang Anda!"
+    },
+    "contest_started": {
+      "subject": "Kontes sudah dimulai!",
+      "text": "#{@contest} sudah dimulai! Silakan membuka soalnya di #{contest_url @contest}\n\nSelamat mengerjakan!"
+    },
+    "contest_ending": {
+      "subject": "Kontes berakhir dalam waktu #{time_text}",
+      "text": "Hanya mengingatkan saja, #{@contest} akan berakhir dalam waktu #{time_text}.\nSiap-siap mengumpulkan segala pekerjaan Anda di #{contest_url @contest}\n\nAntisipasi segala kegagalan teknis. Ingat, kami hampir tidak pernah memberikan waktu tambahan."
+    },
+    "results_released": {
+      "subject": "Hasil sudah keluar!",
+      "text": "Hasil #{@contest} sudah keluar! Silakan cek di:\n #{contest_url @contest}\n\nSelamat bagi yang mendapatkan penghargaan! Jika Anda belum beruntung, jangan berkecil hati karena masih ada kontes-kontes berikutnya.\n\nMengenai sertifikat, Anda perlu mengisi feedback kontes untuk mendapatkannya. Feedback ini bisa diisi di halaman yang sama dengan hasil kontes. Anda perlu mendapatkan setidaknya #{UserContest::CUTOFF_CERTIFICATE} poin untuk mendapatkan sertifikat."
+    },
+    "feedback_ending": {
+      "subject": "Feedback kontes ditutup dalam waktu #{time_text}",
+      "text": "Hanya mengingatkan saja, waktu pengisian feedback #{@contest} ditutup #{time_text} lagi. Anda bisa mengisi feedback di #{contest_url @contest}\n\nIngat, salah satu syarat mendapatkan sertifikat adalah mengisi feedback ini."
+    }
+  },
+  "certificate_manager": {
+    "send_certificate": {
+      "subject": "Sertifikat Kontes",
+      "text": "Terlampir adalah sertifikat untuk #{@contest}. Sekali lagi, terima kasih atas partisipasinya!"
+    }
+  },
+  "contest_job_specifics": {
+    "check_submissions": {
+      "subject": "Bagian B Tidak Ditemukan",
+      "text": "Di #{self}, data kami menyatakan bahwa Anda sudah mengirim jawaban bagian B no. #{ls.long_problem.problem_no}. Namun, kami tidak dapat menemukan file Anda. Mohon balas email ini dengan submisi Anda di soal tersebut, paling telat #{(end_time + 1.day).to_indo}. Mohon maaf atas ketidaknyamanannya."
+    },
+    "check_veteran": {
+      "subject": "Anda telah menjadi veteran!",
+      "text": "Dengan ini kami menyatakan bahwa Anda sudah mencapai status \\\"veteran\\\". Selamat!\n\nStatus ini didapatkan jika Anda mengisi kotak yang menandakan Anda sudah pernah mendapatkan medali di OSN SMA saat registrasi, ataupun bila Anda sudah mendapatkan 3 medali emas. Data kami menyatakan bahwa Anda sudah mendapatkan 3 medali emas. Nama Anda juga sekarang sudah menjadi berwarna hijau. Keren!\n\nBerangkat dari prestasi Anda, kami sarankan Anda untuk mencari soal-soal yang lebih susah dari KTO Matematika. Anda bisa menemukan soal-soal tersebut di berbagai sumber; kami merekomendasikan forum olimpiade.org sebagai salah satu sumber soal-soal. Anda juga bisa menemukan soal-soal di mathlinks.ro, walaupun berbahasa Inggris. Terus berlatih dan raih prestasi!"
+    }
+  }
+}
