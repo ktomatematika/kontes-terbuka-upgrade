@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+# Rehearse in a disposable development/test pair before updating Step 1 databases.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+umask 077
+base="$HOME/.local/share/ktom-upgrade"
+export PATH="$base/ruby/bin:/usr/lib/postgresql/18/bin:/usr/bin:/bin"
+if [[ -v DATABASE_URL || -v PRIMARY_DATABASE_URL || -v KTOM_DB_PREFIX ]]; then
+  echo "Unset database URL and prefix overrides before running Step 2" >&2
+  exit 1
+fi
+unset PGDATABASE PGUSER PGPORT PGSERVICE PGPASSWORD PGHOSTADDR PGOPTIONS
+export PGHOST="$base/socket"
+[[ "$(id -un)" == ktom && -S "$PGHOST/.s.PGSQL.5432" ]] || { echo "Private development socket required"; exit 1; }
+[[ "${1:-}" == rehearse || "${1:-}" == apply ]] || { echo "Usage: bin/step2 rehearse|apply"; exit 2; }
+bundle check
+echo 'e6956c0951fec09150dac390aeb085700843eb3eb013262e0a5be488603dee05  db/structure.sql' | sha256sum -c -
+primary=kontes_terbuka_upgrade
+trial="${primary}_s2$(openssl rand -hex 6)"
+[[ ${#trial} -le 39 ]] || exit 1
+archive=$(mktemp -d "$base/step2-XXXXXXXX")
+echo "Archives: $archive"
+echo "Disposable prefix: $trial"
+declare -a created=()
+cleanup() {
+  for db in "${created[@]}"; do
+    dropdb --if-exists "$db" || echo "Could not remove disposable database $db" >&2
+  done
+}
+trap cleanup EXIT
+for env in development test; do
+  source_db="${primary}_$env"
+  target_db="${trial}_$env"
+  psql -X -v ON_ERROR_STOP=1 -U ktom_app -d "$source_db" -c 'SELECT current_database(), current_user' -c '\dt public.*'
+  pg_dump -U ktom_app -Fc -f "$archive/$env.dump" "$source_db"
+  pg_restore --list "$archive/$env.dump" > "$archive/$env.list"
+  createdb -O ktom_app "$target_db"
+  created+=("$target_db")
+  # Exercise a genuinely empty database before restoring the Step 1 copy.
+  KTOM_DB_PREFIX="$trial" RAILS_ENV="$env" bin/prepare-legacy-schema
+  dropdb "$target_db"
+  created=("${created[@]:0:${#created[@]}-1}")
+  createdb -O ktom_app "$target_db"
+  created+=("$target_db")
+  pg_restore -U ktom_app --exit-on-error --single-transaction --no-owner --no-acl -d "$target_db" "$archive/$env.dump"
+  if [[ "$env" == test ]]; then
+    KTOM_DB_PREFIX="$trial" RAILS_ENV=test ruby test/support/check_bootstrap.rb
+  fi
+  KTOM_DB_PREFIX="$trial" RAILS_ENV="$env" bin/prepare-legacy-schema
+done
+KTOM_DB_PREFIX="$trial" PORT=3102 bin/verify
+echo 'Disposable rehearsal passed'
+if [[ "$1" == apply ]]; then
+  # The Step 1 web service only serves /up. No service stop or production access needed.
+  bin/verify
+  bin/check-services
+  echo 'Development and test upgrade passed'
+fi

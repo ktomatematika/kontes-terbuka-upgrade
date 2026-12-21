@@ -1,0 +1,8 @@
+#!/usr/bin/env ruby
+require_relative "../config/environment"
+require_relative "../db/legacy/baseline"
+
+ActiveRecord::Base.connection_pool.with_connection do |db|
+  LegacyBaseline.prepare!(db) { load Rails.root.join("db/seeds.rb") }
+  puts "#{db.current_database}: verified #{LegacyBaseline::EXPECTED.size} catalog entries and 124 migration versions"
+end

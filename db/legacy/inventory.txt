@@ -1,0 +1,154 @@
+columns about_users: id integer NOT NULL DEFAULT nextval('about_users_id_seq'::regclass), user_id integer, name character varying, description text, created_at timestamp without time zone NOT NULL, updated_at timestamp without time zone NOT NULL, image_file_name character varying, image_content_type character varying, image_file_size bigint, image_updated_at timestamp without time zone, is_alumni boolean
+columns colors: id integer NOT NULL DEFAULT nextval('colors_id_seq'::regclass), name character varying NOT NULL, created_at timestamp without time zone NOT NULL, updated_at timestamp without time zone NOT NULL
+columns contests: id integer NOT NULL DEFAULT nextval('contests_id_seq'::regclass), name character varying NOT NULL, start_time timestamp without time zone NOT NULL, end_time timestamp without time zone NOT NULL, created_at timestamp without time zone NOT NULL, updated_at timestamp without time zone NOT NULL, problem_pdf_file_name character varying, problem_pdf_content_type character varying, problem_pdf_file_size bigint, problem_pdf_updated_at timestamp without time zone, rule text DEFAULT ''::text, result_time timestamp without time zone NOT NULL, feedback_time timestamp without time zone NOT NULL, gold_cutoff integer NOT NULL DEFAULT 0, silver_cutoff integer NOT NULL DEFAULT 0, bronze_cutoff integer NOT NULL DEFAULT 0, result_released boolean NOT NULL DEFAULT false, problem_tex_file_name character varying, problem_tex_content_type character varying, problem_tex_file_size bigint, problem_tex_updated_at timestamp without time zone, marking_scheme_file_name character varying, marking_scheme_content_type character varying, marking_scheme_file_size bigint, marking_scheme_updated_at timestamp without time zone, book_promo character varying, timer interval hour to second
+columns delayed_jobs: id integer NOT NULL DEFAULT nextval('delayed_jobs_id_seq'::regclass), priority integer NOT NULL DEFAULT 0, attempts integer NOT NULL DEFAULT 0, handler text NOT NULL, last_error text, run_at timestamp without time zone, locked_at timestamp without time zone, failed_at timestamp without time zone, locked_by character varying, queue character varying, created_at timestamp without time zone, updated_at timestamp without time zone
+columns feedback_answers: id integer NOT NULL DEFAULT nextval('feedback_answers_id_seq'::regclass), feedback_question_id integer NOT NULL, answer text NOT NULL, created_at timestamp without time zone NOT NULL, updated_at timestamp without time zone NOT NULL, user_contest_id integer NOT NULL
+columns feedback_questions: id integer NOT NULL DEFAULT nextval('feedback_questions_id_seq'::regclass), question text, created_at timestamp without time zone NOT NULL, updated_at timestamp without time zone NOT NULL, contest_id integer NOT NULL
+columns long_problems: id integer NOT NULL DEFAULT nextval('long_problems_id_seq'::regclass), contest_id integer NOT NULL, problem_no integer NOT NULL, statement text NOT NULL, created_at timestamp without time zone NOT NULL, updated_at timestamp without time zone NOT NULL, report_file_name character varying, report_content_type character varying, report_file_size bigint, report_updated_at timestamp without time zone, start_time timestamp without time zone, end_time timestamp without time zone, max_score integer DEFAULT 7
+columns long_submissions: id integer NOT NULL DEFAULT nextval('long_submissions_id_seq'::regclass), long_problem_id integer NOT NULL, created_at timestamp without time zone NOT NULL, updated_at timestamp without time zone NOT NULL, score integer, feedback character varying NOT NULL DEFAULT ''::character varying, user_contest_id integer NOT NULL
+columns notifications: id integer NOT NULL DEFAULT nextval('notifications_id_seq'::regclass), event character varying NOT NULL, time_text character varying, created_at timestamp without time zone NOT NULL, updated_at timestamp without time zone NOT NULL, description character varying NOT NULL, seconds integer
+columns point_transactions: id integer NOT NULL DEFAULT nextval('point_transactions_id_seq'::regclass), point integer NOT NULL, description character varying NOT NULL, user_id integer NOT NULL, created_at timestamp without time zone NOT NULL, updated_at timestamp without time zone NOT NULL
+columns provinces: id integer NOT NULL DEFAULT nextval('provinces_id_seq'::regclass), name character varying NOT NULL, created_at timestamp without time zone NOT NULL, updated_at timestamp without time zone NOT NULL, timezone character varying NOT NULL
+columns referrers: id integer NOT NULL DEFAULT nextval('referrers_id_seq'::regclass), name character varying NOT NULL, created_at timestamp without time zone NOT NULL, updated_at timestamp without time zone NOT NULL
+columns roles: id integer NOT NULL DEFAULT nextval('roles_id_seq'::regclass), name character varying, resource_id integer, resource_type character varying, created_at timestamp without time zone, updated_at timestamp without time zone
+columns schema_migrations: version character varying NOT NULL
+columns short_problems: id integer NOT NULL DEFAULT nextval('short_problems_id_seq'::regclass), contest_id integer NOT NULL, problem_no integer NOT NULL, statement character varying NOT NULL DEFAULT ''::character varying, answer character varying NOT NULL, created_at timestamp without time zone NOT NULL, updated_at timestamp without time zone NOT NULL, start_time timestamp without time zone, end_time timestamp without time zone, correct_score integer DEFAULT 1, wrong_score integer DEFAULT 0, empty_score integer DEFAULT 0
+columns short_submissions: id integer NOT NULL DEFAULT nextval('short_submissions_id_seq'::regclass), short_problem_id integer NOT NULL, answer character varying NOT NULL, created_at timestamp without time zone NOT NULL, updated_at timestamp without time zone NOT NULL, user_contest_id integer NOT NULL
+columns statuses: id integer NOT NULL DEFAULT nextval('statuses_id_seq'::regclass), name character varying NOT NULL, created_at timestamp without time zone NOT NULL, updated_at timestamp without time zone NOT NULL
+columns submission_pages: id integer NOT NULL DEFAULT nextval('submission_pages_id_seq'::regclass), page_number integer NOT NULL, long_submission_id integer NOT NULL, created_at timestamp without time zone NOT NULL, updated_at timestamp without time zone NOT NULL, submission_file_name character varying, submission_content_type character varying, submission_file_size bigint, submission_updated_at timestamp without time zone
+columns temporary_markings: id integer NOT NULL DEFAULT nextval('temporary_markings_id_seq'::regclass), user_id integer NOT NULL, long_submission_id integer NOT NULL, mark integer, tags character varying, created_at timestamp without time zone NOT NULL, updated_at timestamp without time zone NOT NULL
+columns user_contests: id integer NOT NULL DEFAULT nextval('user_contests_id_seq'::regclass), user_id integer NOT NULL, contest_id integer NOT NULL, created_at timestamp without time zone NOT NULL, updated_at timestamp without time zone NOT NULL, certificate_sent boolean NOT NULL DEFAULT false, end_time timestamp without time zone
+columns user_notifications: id integer NOT NULL DEFAULT nextval('user_notifications_id_seq'::regclass), user_id integer NOT NULL, notification_id integer NOT NULL, created_at timestamp without time zone NOT NULL, updated_at timestamp without time zone NOT NULL, token character varying NOT NULL
+columns users: id integer NOT NULL DEFAULT nextval('users_id_seq'::regclass), username character varying NOT NULL, email character varying NOT NULL, hashed_password character varying NOT NULL, fullname character varying NOT NULL, school character varying NOT NULL, created_at timestamp without time zone NOT NULL, updated_at timestamp without time zone NOT NULL, salt character varying NOT NULL, auth_token character varying NOT NULL, province_id integer, status_id integer, color_id integer NOT NULL DEFAULT 1, timezone character varying NOT NULL DEFAULT 'WIB'::character varying, verification character varying, enabled boolean NOT NULL DEFAULT false, tries integer NOT NULL DEFAULT 0, referrer_id integer
+columns users_roles: user_id integer, role_id integer
+columns version_associations: id integer NOT NULL DEFAULT nextval('version_associations_id_seq'::regclass), version_id integer, foreign_key_name character varying NOT NULL, foreign_key_id integer
+columns versions: id integer NOT NULL DEFAULT nextval('versions_id_seq'::regclass), item_type character varying NOT NULL, item_id integer NOT NULL, event character varying NOT NULL, whodunnit character varying, object text, created_at timestamp without time zone, object_changes text, transaction_id integer
+extension pg_trgm: public
+index about_users_pkey: CREATE UNIQUE INDEX about_users_pkey ON public.about_users USING btree (id)
+index colors_pkey: CREATE UNIQUE INDEX colors_pkey ON public.colors USING btree (id)
+index contests_pkey: CREATE UNIQUE INDEX contests_pkey ON public.contests USING btree (id)
+index delayed_jobs_pkey: CREATE UNIQUE INDEX delayed_jobs_pkey ON public.delayed_jobs USING btree (id)
+index delayed_jobs_priority: CREATE INDEX delayed_jobs_priority ON public.delayed_jobs USING btree (priority, run_at)
+index feedback_answers_pkey: CREATE UNIQUE INDEX feedback_answers_pkey ON public.feedback_answers USING btree (id)
+index feedback_question_and_user_contest_unique_pair: CREATE UNIQUE INDEX feedback_question_and_user_contest_unique_pair ON public.feedback_answers USING btree (feedback_question_id, user_contest_id)
+index feedback_questions_pkey: CREATE UNIQUE INDEX feedback_questions_pkey ON public.feedback_questions USING btree (id)
+index index_contests_on_end_time: CREATE INDEX index_contests_on_end_time ON public.contests USING btree (end_time)
+index index_contests_on_feedback_time: CREATE INDEX index_contests_on_feedback_time ON public.contests USING btree (feedback_time)
+index index_contests_on_result_time: CREATE INDEX index_contests_on_result_time ON public.contests USING btree (result_time)
+index index_contests_on_start_time: CREATE INDEX index_contests_on_start_time ON public.contests USING btree (start_time)
+index index_feedback_questions_on_contest_id: CREATE INDEX index_feedback_questions_on_contest_id ON public.feedback_questions USING btree (contest_id)
+index index_long_problems_on_contest_id_and_problem_no: CREATE UNIQUE INDEX index_long_problems_on_contest_id_and_problem_no ON public.long_problems USING btree (contest_id, problem_no)
+index index_long_submissions_on_long_problem_id_and_user_contest_id: CREATE UNIQUE INDEX index_long_submissions_on_long_problem_id_and_user_contest_id ON public.long_submissions USING btree (long_problem_id, user_contest_id)
+index index_point_transactions_on_user_id: CREATE INDEX index_point_transactions_on_user_id ON public.point_transactions USING btree (user_id)
+index index_provinces_on_name: CREATE UNIQUE INDEX index_provinces_on_name ON public.provinces USING btree (name)
+index index_referrers_on_name: CREATE UNIQUE INDEX index_referrers_on_name ON public.referrers USING btree (name)
+index index_roles_on_name: CREATE INDEX index_roles_on_name ON public.roles USING btree (name)
+index index_roles_on_name_and_resource_type_and_resource_id: CREATE INDEX index_roles_on_name_and_resource_type_and_resource_id ON public.roles USING btree (name, resource_type, resource_id)
+index index_roles_on_resource_id: CREATE INDEX index_roles_on_resource_id ON public.roles USING btree (resource_id)
+index index_short_problems_on_contest_id_and_problem_no: CREATE UNIQUE INDEX index_short_problems_on_contest_id_and_problem_no ON public.short_problems USING btree (contest_id, problem_no)
+index index_short_submissions_on_short_problem_id_and_user_contest_id: CREATE UNIQUE INDEX index_short_submissions_on_short_problem_id_and_user_contest_id ON public.short_submissions USING btree (short_problem_id, user_contest_id)
+index index_statuses_on_name: CREATE UNIQUE INDEX index_statuses_on_name ON public.statuses USING btree (name)
+index index_submission_pages_on_page_number_and_long_submission_id: CREATE UNIQUE INDEX index_submission_pages_on_page_number_and_long_submission_id ON public.submission_pages USING btree (page_number, long_submission_id)
+index index_temporary_markings_on_user_id_and_long_submission_id: CREATE UNIQUE INDEX index_temporary_markings_on_user_id_and_long_submission_id ON public.temporary_markings USING btree (user_id, long_submission_id)
+index index_user_contests_on_user_id_and_contest_id: CREATE UNIQUE INDEX index_user_contests_on_user_id_and_contest_id ON public.user_contests USING btree (user_id, contest_id)
+index index_user_notifications_on_token: CREATE INDEX index_user_notifications_on_token ON public.user_notifications USING btree (token)
+index index_user_notifications_on_user_id_and_notification_id: CREATE UNIQUE INDEX index_user_notifications_on_user_id_and_notification_id ON public.user_notifications USING btree (user_id, notification_id)
+index index_users_on_auth_token: CREATE UNIQUE INDEX index_users_on_auth_token ON public.users USING btree (auth_token)
+index index_users_on_color_id: CREATE INDEX index_users_on_color_id ON public.users USING btree (color_id)
+index index_users_on_email: CREATE UNIQUE INDEX index_users_on_email ON public.users USING btree (email)
+index index_users_on_province_id: CREATE INDEX index_users_on_province_id ON public.users USING btree (province_id)
+index index_users_on_referrer_id: CREATE INDEX index_users_on_referrer_id ON public.users USING btree (referrer_id)
+index index_users_on_status_id: CREATE INDEX index_users_on_status_id ON public.users USING btree (status_id)
+index index_users_on_username: CREATE UNIQUE INDEX index_users_on_username ON public.users USING btree (username)
+index index_users_on_username_gin: CREATE INDEX index_users_on_username_gin ON public.users USING gin (username gin_trgm_ops)
+index index_users_on_verification: CREATE UNIQUE INDEX index_users_on_verification ON public.users USING btree (verification)
+index index_users_roles_on_user_id_and_role_id: CREATE INDEX index_users_roles_on_user_id_and_role_id ON public.users_roles USING btree (user_id, role_id)
+index index_version_associations_on_foreign_key: CREATE INDEX index_version_associations_on_foreign_key ON public.version_associations USING btree (foreign_key_name, foreign_key_id)
+index index_version_associations_on_version_id: CREATE INDEX index_version_associations_on_version_id ON public.version_associations USING btree (version_id)
+index index_versions_on_item_type_and_item_id: CREATE INDEX index_versions_on_item_type_and_item_id ON public.versions USING btree (item_type, item_id)
+index index_versions_on_transaction_id: CREATE INDEX index_versions_on_transaction_id ON public.versions USING btree (transaction_id)
+index long_problems_pkey: CREATE UNIQUE INDEX long_problems_pkey ON public.long_problems USING btree (id)
+index long_submissions_pkey: CREATE UNIQUE INDEX long_submissions_pkey ON public.long_submissions USING btree (id)
+index notifications_pkey: CREATE UNIQUE INDEX notifications_pkey ON public.notifications USING btree (id)
+index point_transactions_pkey: CREATE UNIQUE INDEX point_transactions_pkey ON public.point_transactions USING btree (id)
+index provinces_pkey: CREATE UNIQUE INDEX provinces_pkey ON public.provinces USING btree (id)
+index referrers_pkey: CREATE UNIQUE INDEX referrers_pkey ON public.referrers USING btree (id)
+index roles_pkey: CREATE UNIQUE INDEX roles_pkey ON public.roles USING btree (id)
+index short_problems_pkey: CREATE UNIQUE INDEX short_problems_pkey ON public.short_problems USING btree (id)
+index short_submissions_pkey: CREATE UNIQUE INDEX short_submissions_pkey ON public.short_submissions USING btree (id)
+index statuses_pkey: CREATE UNIQUE INDEX statuses_pkey ON public.statuses USING btree (id)
+index submission_pages_pkey: CREATE UNIQUE INDEX submission_pages_pkey ON public.submission_pages USING btree (id)
+index temporary_markings_pkey: CREATE UNIQUE INDEX temporary_markings_pkey ON public.temporary_markings USING btree (id)
+index unique_schema_migrations: CREATE UNIQUE INDEX unique_schema_migrations ON public.schema_migrations USING btree (version)
+index user_contests_pkey: CREATE UNIQUE INDEX user_contests_pkey ON public.user_contests USING btree (id)
+index user_notifications_pkey: CREATE UNIQUE INDEX user_notifications_pkey ON public.user_notifications USING btree (id)
+index users_pkey: CREATE UNIQUE INDEX users_pkey ON public.users USING btree (id)
+index version_associations_pkey: CREATE UNIQUE INDEX version_associations_pkey ON public.version_associations USING btree (id)
+index versions_pkey: CREATE UNIQUE INDEX versions_pkey ON public.versions USING btree (id)
+key about_users.about_users_pkey: PRIMARY KEY (id)
+key colors.colors_pkey: PRIMARY KEY (id)
+key contests.contests_pkey: PRIMARY KEY (id)
+key delayed_jobs.delayed_jobs_pkey: PRIMARY KEY (id)
+key feedback_answers.feedback_answers_pkey: PRIMARY KEY (id)
+key feedback_answers.fk_rails_0615442e63: FOREIGN KEY (feedback_question_id) REFERENCES feedback_questions(id) ON DELETE CASCADE
+key feedback_answers.fk_rails_374404a088: FOREIGN KEY (user_contest_id) REFERENCES user_contests(id) ON DELETE CASCADE
+key feedback_questions.feedback_questions_pkey: PRIMARY KEY (id)
+key feedback_questions.fk_rails_38d13509cf: FOREIGN KEY (contest_id) REFERENCES contests(id) ON DELETE CASCADE
+key long_problems.fk_rails_116a6ecec7: FOREIGN KEY (contest_id) REFERENCES contests(id) ON DELETE CASCADE
+key long_problems.long_problems_pkey: PRIMARY KEY (id)
+key long_submissions.fk_rails_ab0e9f9d12: FOREIGN KEY (user_contest_id) REFERENCES user_contests(id) ON DELETE CASCADE
+key long_submissions.fk_rails_f4fee8fddd: FOREIGN KEY (long_problem_id) REFERENCES long_problems(id) ON DELETE CASCADE
+key long_submissions.long_submissions_pkey: PRIMARY KEY (id)
+key notifications.notifications_pkey: PRIMARY KEY (id)
+key point_transactions.fk_rails_fc956f9f03: FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+key point_transactions.point_transactions_pkey: PRIMARY KEY (id)
+key provinces.provinces_pkey: PRIMARY KEY (id)
+key referrers.referrers_pkey: PRIMARY KEY (id)
+key roles.roles_pkey: PRIMARY KEY (id)
+key short_problems.fk_rails_60f1de2193: FOREIGN KEY (contest_id) REFERENCES contests(id) ON DELETE CASCADE
+key short_problems.short_problems_pkey: PRIMARY KEY (id)
+key short_submissions.fk_rails_117485e784: FOREIGN KEY (user_contest_id) REFERENCES user_contests(id) ON DELETE CASCADE
+key short_submissions.fk_rails_1467c5d84d: FOREIGN KEY (short_problem_id) REFERENCES short_problems(id) ON DELETE CASCADE
+key short_submissions.short_submissions_pkey: PRIMARY KEY (id)
+key statuses.statuses_pkey: PRIMARY KEY (id)
+key submission_pages.fk_rails_62bec7c828: FOREIGN KEY (long_submission_id) REFERENCES long_submissions(id) ON DELETE CASCADE
+key submission_pages.submission_pages_pkey: PRIMARY KEY (id)
+key temporary_markings.fk_rails_349a6ecb7e: FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+key temporary_markings.fk_rails_7dcab47693: FOREIGN KEY (long_submission_id) REFERENCES long_submissions(id) ON DELETE CASCADE
+key temporary_markings.temporary_markings_pkey: PRIMARY KEY (id)
+key user_contests.fk_rails_418fd0bbd0: FOREIGN KEY (contest_id) REFERENCES contests(id) ON DELETE CASCADE
+key user_contests.fk_rails_ee078c9177: FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+key user_contests.user_contests_pkey: PRIMARY KEY (id)
+key user_notifications.fk_rails_cdbff2ee9e: FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+key user_notifications.fk_rails_d238d8ef07: FOREIGN KEY (notification_id) REFERENCES notifications(id) ON DELETE CASCADE
+key user_notifications.user_notifications_pkey: PRIMARY KEY (id)
+key users.fk_rails_560da4bd54: FOREIGN KEY (province_id) REFERENCES provinces(id) ON DELETE SET NULL
+key users.fk_rails_87f75b7957: FOREIGN KEY (color_id) REFERENCES colors(id) ON DELETE SET NULL
+key users.fk_rails_ce4a327a04: FOREIGN KEY (status_id) REFERENCES statuses(id) ON DELETE SET NULL
+key users.users_pkey: PRIMARY KEY (id)
+key users.users_username_lowercase_check: CHECK (((username)::text = lower((username)::text)))
+key version_associations.version_associations_pkey: PRIMARY KEY (id)
+key versions.versions_pkey: PRIMARY KEY (id)
+sequence about_users_id_seq: integer 1 1 2147483647 1 f 1 about_users.id
+sequence colors_id_seq: integer 1 1 2147483647 1 f 1 colors.id
+sequence contests_id_seq: integer 1 1 2147483647 1 f 1 contests.id
+sequence delayed_jobs_id_seq: integer 1 1 2147483647 1 f 1 delayed_jobs.id
+sequence feedback_answers_id_seq: integer 1 1 2147483647 1 f 1 feedback_answers.id
+sequence feedback_questions_id_seq: integer 1 1 2147483647 1 f 1 feedback_questions.id
+sequence long_problems_id_seq: integer 1 1 2147483647 1 f 1 long_problems.id
+sequence long_submissions_id_seq: integer 1 1 2147483647 1 f 1 long_submissions.id
+sequence notifications_id_seq: integer 1 1 2147483647 1 f 1 notifications.id
+sequence point_transactions_id_seq: integer 1 1 2147483647 1 f 1 point_transactions.id
+sequence provinces_id_seq: integer 1 1 2147483647 1 f 1 provinces.id
+sequence referrers_id_seq: integer 1 1 2147483647 1 f 1 referrers.id
+sequence roles_id_seq: integer 1 1 2147483647 1 f 1 roles.id
+sequence short_problems_id_seq: integer 1 1 2147483647 1 f 1 short_problems.id
+sequence short_submissions_id_seq: integer 1 1 2147483647 1 f 1 short_submissions.id
+sequence statuses_id_seq: integer 1 1 2147483647 1 f 1 statuses.id
+sequence submission_pages_id_seq: integer 1 1 2147483647 1 f 1 submission_pages.id
+sequence temporary_markings_id_seq: integer 1 1 2147483647 1 f 1 temporary_markings.id
+sequence user_contests_id_seq: integer 1 1 2147483647 1 f 1 user_contests.id
+sequence user_notifications_id_seq: integer 1 1 2147483647 1 f 1 user_notifications.id
+sequence users_id_seq: integer 1 1 2147483647 1 f 1 users.id
+sequence version_associations_id_seq: integer 1 1 2147483647 1 f 1 version_associations.id
+sequence versions_id_seq: integer 1 1 2147483647 1 f 1 versions.id
