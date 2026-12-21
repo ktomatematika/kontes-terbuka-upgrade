@@ -1,0 +1,21 @@
+.container
+  %h1 Feedback untuk #{@contest}
+
+  = link_to 'Kembali', @contest, class: 'btn'
+
+  %p Perhatikan bahwa untuk mendapatkan sertifikat, Anda perlu:
+  %ul
+    %li mendapatkan minimal nilai #{UserContest::CUTOFF_CERTIFICATE} di kontes
+    %li menjawab semua pertanyaan feedback di bawah ini
+  %p
+    Ekspor feedback tidak menyertakan identitas peserta.
+
+  = form_for :feedback_answer,
+    url: contest_feedback_answers_path(@contest) do |f|
+    - @feedback_questions.each do |q|
+      - fba_object = FeedbackAnswer.find_by feedback_question: q,
+        user_contest: @user_contest
+      - answer = fba_object && fba_object.answer
+      %p.feedback-label= q
+      = text_area_tag "feedback_answer[#{q.id}]", answer, class: 'form-control feedback-input'
+    = f.submit 'Kirim', class: 'btn'

@@ -9,3 +9,7 @@
         .col-sm-2
           = submit_tag 'Masq', class: 'btn'
   .clearfix
+  %h2 Referrer
+  - User.joins(:referrer).group('referrers.name').count.each do |name, count|
+    %p= "#{name} (#{count})"
+  = button_to 'Reset Lainnya', reset_referrers_path, method: :delete, data: { confirm: 'Reset Lainnya?' }

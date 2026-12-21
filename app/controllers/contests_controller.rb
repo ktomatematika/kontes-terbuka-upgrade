@@ -1,6 +1,9 @@
 # frozen_string_literal: true
 
 class ContestsController < ApplicationController
+  before_action only: %i[clear_short clear_long] do
+    @contest = Contest.find(params[:contest_id])
+  end
   load_resource
   authorize_resource except: :update
   rescue_from PrivateFiles::Invalid, ActiveRecord::RecordInvalid do
@@ -16,6 +19,36 @@ class ContestsController < ApplicationController
   def admin
     @short_problems = @contest.short_problems.order(:problem_no)
     @long_problems = @contest.long_problems.order(:problem_no)
+  end
+
+  def summary
+    admin
+    @scores = Array.new(@contest.max_score + 1, 0)
+    @contest.results.includes(user: :roles).each do |entry|
+      next if entry.user.global_role?(:veteran) || entry.total_mark.negative?
+
+      @scores[entry.total_mark] += 1
+    end
+    @count = @scores.sum
+    redirect_to contest_path(@contest), notice: 'Tidak ada data' if @count.zero?
+  end
+
+  def clear_short
+    clear_problems(@contest.short_problems)
+  end
+
+  def clear_long
+    clear_problems(@contest.long_problems)
+  end
+
+  private def clear_problems(problems)
+    @contest.with_lock do
+      return head :conflict if @contest.started? || @contest.user_contests.exists?
+
+      problems.destroy_all
+    end
+    Ajat.info "problems_removed|contest:#{@contest.id}|actor:#{current_user.id}|kind:#{action_name}"
+    redirect_to admin_contest_path(@contest)
   end
 
   def new; end

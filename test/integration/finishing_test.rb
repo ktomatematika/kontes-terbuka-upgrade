@@ -1,0 +1,122 @@
+require 'test_helper'
+require_relative '../support/account_examples'
+
+class FinishingTest < ActionDispatch::IntegrationTest
+  include AccountExamples
+
+  setup do
+    travel_to Time.utc(2026, 12, 1)
+    @contest = Contest.create!(name: 'Hasil', start_time: 1.hour.ago, end_time: 1.hour.from_now,
+                               result_time: 2.hours.from_now, feedback_time: 3.hours.from_now,
+                               gold_cutoff: 7, silver_cutoff: 5, bronze_cutoff: 3)
+    @problem = @contest.long_problems.create!(problem_no: 1, statement: 'Proof')
+    @user = member
+    @entry = @contest.user_contests.create!(user: @user)
+    @entry.long_submissions.create!(long_problem: @problem, score: 5, feedback: 'Komentar pribadi')
+  end
+
+  def login(user)
+    post login_users_path, params: { username: user.username, password: 'test-password' }
+  end
+
+  def organizer
+    admin = member('Admin11')
+    admin.add_role(:panitia)
+    admin.add_role(:admin)
+    login(admin)
+  end
+
+  def publish
+    @question = @contest.feedback_questions.create!(question: 'Bagaimana?')
+    travel_to @contest.end_time
+    @contest.update!(result_released: true)
+  end
+
+  test 'participant feedback and cutoff' do
+    login(@user)
+    path = contest_feedback_answers_path(@contest)
+    get path + '/new'
+    assert_response :forbidden
+    publish
+    get path + '/new'
+    assert_response :success
+    2.times { post path, params: { feedback_answer: { @question.id => 'baik' } } }
+    assert_equal ['baik'], @entry.feedback_answers.pluck(:answer)
+    assert @entry.full_feedback?
+    get path
+    assert_response :forbidden
+    travel_to @contest.feedback_time
+    post path, params: { feedback_answer: { @question.id => 'late' } }
+    assert_response :forbidden
+    assert_equal 'baik', @entry.feedback_answers.first.answer
+  end
+
+  test 'question management, anonymous export, summary and points' do
+    organizer
+    get admin_contest_path(@contest)
+    assert_response :success
+    q = @contest.feedback_questions.create!(question: 'Q')
+    get edit_contest_feedback_question_path(@contest, q)
+    assert_response :success
+    patch contest_feedback_question_path(@contest, q), params: { feedback_question: { question: 'Test' } }
+    assert_equal 'Test', q.reload.question
+    delete contest_feedback_question_path(@contest, q)
+    assert_empty @contest.feedback_questions.reload
+    publish
+    @entry.feedback_answers.create!(feedback_question: @question, answer: '=1+2')
+    get contest_feedback_answers_path(@contest, format: :csv)
+    assert_includes response.body, "'=1+2"
+    assert_not_includes response.body, @user.username
+    get contest_certificate_data_path(@contest, format: :csv)
+    assert_includes response.body, @user.username
+    get summary_contest_path(@contest)
+    assert_response :success
+    2.times { @contest.award_points }
+    assert_equal 5, @user.point
+  end
+
+  test 'admin removes unused account but preserves contest history' do
+    organizer
+    other = member('Unused11')
+    other.add_role(:veteran)
+    delete user_path(other)
+    refute User.exists?(other.id)
+    delete user_path(@user)
+    assert_response :conflict
+    assert User.exists?(@user.id)
+    get admin_path
+    assert_response :success
+  end
+
+  test 'foreign feedback rolls back and nonparticipants cannot respond' do
+    publish
+    other = @contest.dup
+    other.update!(name: 'Other', result_released: false)
+    foreign = other.feedback_questions.create!(question: 'Other?')
+    login(@user)
+    path = contest_feedback_answers_path(@contest)
+    post path, params: { feedback_answer: { @question.id => 'ok', foreign.id => 'wrong' } }
+    assert_response :not_found
+    assert_empty @entry.feedback_answers
+    delete logout_users_path
+    login(member('Outside11'))
+    get path + '/new'
+    assert_response :forbidden
+  end
+
+  test 'copy and remove questions and protect active problems' do
+    organizer
+    other = @contest.dup
+    other.update!(name: 'Other', start_time: 30.minutes.from_now)
+    other.feedback_questions.create!(question: 'A')
+    2.times { post copy_contest_feedback_questions_path(@contest), params: { other_contest_id: other.id } }
+    assert_equal ['A'], @contest.feedback_questions.pluck(:question)
+    delete contest_feedback_questions_path(@contest)
+    assert_empty @contest.feedback_questions
+    delete contest_clear_long_path(@contest)
+    assert_response :conflict
+    other.long_problems.create!(problem_no: 1, statement: 'Question')
+    delete contest_clear_long_path(other)
+    assert_empty other.long_problems.reload
+  end
+end

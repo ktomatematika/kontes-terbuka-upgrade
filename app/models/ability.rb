@@ -14,10 +14,11 @@ class Ability
     panitia_abilities(user)
     return if impersonating
 
-    can %i[admin download_problem_pdf download_reports], Contest
+    can %i[summary admin download_problem_pdf download_reports], Contest
     can %i[create edit update destroy image], AboutUser, user_id: user.id
     can %i[read_problems update_marking_scheme], Contest if user.global_role?(:problem_admin) || user.global_role?(:admin)
     if user.global_role?(:problem_admin) || user.global_role?(:admin)
+      can %i[clear_short clear_long], Contest
       can %i[create edit update destroy], [ShortProblem, LongProblem]
     end
 
@@ -63,7 +64,7 @@ class Ability
     can :masq, Application
     can %i[new create update edit destroy preview], Contest
     can :manage, Role
-    can %i[edit update edit_credentials], User
+    can %i[edit update edit_credentials destroy], User
   end
 
   private def marking_manager_abilities(_user)

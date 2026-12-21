@@ -108,9 +108,9 @@ class RolesTest < ActionDispatch::IntegrationTest
     assert @target.enabled?
     assert_empty @target.roles
     assert_equal 0, @target.tries
-    assert_raises(ActionController::RoutingError) do
-      Rails.application.routes.recognize_path(user_path(@target), method: :delete)
-    end
+    delete user_path(@admin)
+    assert_response :forbidden
+    assert User.exists?(@admin.id)
   end
 
   test 'admin edits invalidate activation and recovery links without bypassing either state' do

@@ -6,7 +6,15 @@
     = render 'edit'
     - @contest.feedback_questions.each do |question|
       %p= question.question
-    = render 'feedback_questions/manage'
+      - unless @contest.result_released
+        = link_to 'Ubah', edit_contest_feedback_question_path(@contest, question)
+        = button_to 'Hapus pertanyaan', contest_feedback_question_path(@contest, question), method: :delete
+    - unless @contest.result_released
+      = render 'feedback_questions/manage'
+      = form_tag copy_contest_feedback_questions_path(@contest) do
+        = select_tag :other_contest_id, options_from_collection_for_select(Contest.where.not(id: @contest.id), :id, :name)
+        = submit_tag 'Salin pertanyaan'
+      = button_to 'Hapus semua pertanyaan', contest_feedback_questions_path(@contest), method: :delete, data: { confirm: 'Hapus semua pertanyaan?' }
     = button_to 'Hapus kontes', contest_path(@contest), method: :delete, data: { confirm: 'Hapus kontes?' }
   - if can?(:create, ShortProblem)
     = render 'short_problems/manage'
@@ -25,3 +33,9 @@
       = submit_tag 'Baca TeX', class: 'btn'
   - if can?(:download_reports, @contest) && @contest.long_problems.where.not(report_file_name: nil).exists?
     = link_to 'Download laporan', reports_contest_path(@contest), class: 'btn'
+  = link_to 'Ringkasan', summary_contest_path(@contest)
+  = link_to 'Unduh feedback', contest_feedback_answers_path(@contest, format: :csv)
+  = link_to 'Data sertifikat', contest_certificate_data_path(@contest, format: :csv)
+  - if can?(:clear_short, @contest) && !@contest.started?
+    = button_to 'Hapus semua isian', contest_clear_short_path(@contest), method: :delete, data: { confirm: 'Hapus semua isian?' }
+    = button_to 'Hapus semua uraian', contest_clear_long_path(@contest), method: :delete, data: { confirm: 'Hapus semua uraian?' }

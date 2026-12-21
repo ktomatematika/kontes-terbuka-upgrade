@@ -50,4 +50,32 @@ class UserContest < ActiveRecord::Base
       (end_time.nil? || end_time >= Time.zone.now)
   end
 
+
+  CUTOFF_CERTIFICATE = 1
+  has_many :feedback_answers
+
+  def full_feedback?
+    ids = contest.feedback_questions.ids
+    ids.any? && feedback_answers.where(feedback_question_id: ids).count == ids.size
+  end
+
+  def contest_points
+    # Award points based on award
+    medal_points = case award
+                   when 'Emas' then 5
+                   when 'Perak' then 4
+                   when 'Perunggu' then 3
+                   else 0
+                   end
+
+    ls_points = long_submissions.reduce(0) do |memo, item|
+      case item.score
+      when nil then memo
+      when 0..(item.long_problem.max_score - 1) then memo + 1 # +1 if score not nil
+      else memo + 2 # +2 if score is max score
+      end
+    end
+
+    medal_points + ls_points
+  end
 end

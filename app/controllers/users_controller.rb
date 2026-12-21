@@ -26,6 +26,24 @@ class UsersController < ApplicationController
     registration_failed
   end
 
+  def destroy
+    as_admin do
+      target = User.lock.find(@user.id)
+      return head :forbidden if target == current_user || target.global_role?(:admin)
+      return head :conflict if target.user_contests.exists? || target.point_transactions.exists?
+
+      target.roles.clear
+      target.about_user&.destroy!
+      target.destroy!
+      audit_change('destroy', target, 'success')
+    end
+    redirect_to users_path, notice: 'User berhasil didelete!'
+  end
+
+  rescue_from CanCan::AccessDenied do
+    head :forbidden
+  end
+
   def index
     authorize! :index, User
     authorize! :index_full, User if params[:hide_disabled]

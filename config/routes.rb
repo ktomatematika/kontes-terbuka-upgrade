@@ -11,7 +11,17 @@ Rails.application.routes.draw do
         get 'ms-pdf', to: 'contests#download_marking_scheme'
         get 'reports', to: 'contests#download_reports'
       end
-      resources :feedback_questions, path: 'feedback-questions', only: :create
+      get :summary, on: :member
+      resources :feedback_questions, path: 'feedback-questions', except: %i[index new show] do
+        post :copy, on: :collection, action: :copy_across_contests
+        delete '', on: :collection, action: :destroy_on_contest
+      end
+      resources :feedback_answers, path: 'feedback-answers', only: %i[index create] do
+        get 'new', on: :collection, as: :new, action: :new
+      end
+      get 'user-contests/download-certificates-data', to: 'feedback_answers#certificates', as: :certificate_data
+      delete 'short-problems', to: 'contests#clear_short', as: :clear_short
+      delete 'long-problems', to: 'contests#clear_long', as: :clear_long
       get 'marker', to: 'roles#assign_markers', on: :member
       resources :short_problems, path: 'short-problems', shallow: true, only: %i[create edit update destroy]
       post 'short-submissions', to: 'short_submissions#create_on_contest', as: :short_submissions
@@ -45,7 +55,8 @@ Rails.application.routes.draw do
     %w[terms syarat ketentuan].each { |r| get "/#{r}", to: 'home#terms' }
     %w[contact kontak hubungi].each { |r| get "/#{r}", to: 'home#contact' }
 
-    resources :users, only: %i[index new create show edit update], constraints: { id: /\d+(?:-[a-zA-Z0-9]+)?/ } do
+    delete 'referrers/reset', to: 'home#reset_referrers', as: :reset_referrers
+    resources :users, only: %i[index new create show edit update destroy], constraints: { id: /\d+(?:-[a-zA-Z0-9]+)?/ } do
       resource :about_user, path: 'about-user', only: %i[create edit update destroy] do
         get :image
       end

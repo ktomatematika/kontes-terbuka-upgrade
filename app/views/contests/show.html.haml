@@ -34,3 +34,5 @@
     = link_to 'Download soal', problem_pdf_contest_path(@contest), class: 'btn'
   - if @contest.marking_scheme_file_name && can?(:download_marking_scheme, @contest)
     = link_to 'Download Marking Scheme', ms_pdf_contest_path(@contest), class: 'btn'
+  - if @result && @contest.result_released && !@contest.feedback_closed?
+    = render 'feedback', contest: @contest

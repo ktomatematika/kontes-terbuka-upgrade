@@ -1,0 +1,5 @@
+.container
+  %h1 Ubah pertanyaan feedback
+  = form_for [@contest, @question] do |f|
+    = f.text_area :question, class: 'form-control'
+    = f.submit 'Simpan', class: 'btn'

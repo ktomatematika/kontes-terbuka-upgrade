@@ -26,6 +26,14 @@ class HomeController < ApplicationController
     authorize! :masq, Application
   end
 
+  def reset_referrers
+    as_admin do
+      User.where(referrer: Referrer.find_by!(name: 'Lainnya')).update_all(referrer_id: nil)
+      audit_change('reset_referrers', nil, 'success')
+    end
+    redirect_to admin_path, notice: 'Lainnya dibuang semua!'
+  end
+
   def masq
     authorize! :masq, Application
     name = params[:username]

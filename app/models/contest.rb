@@ -75,4 +75,14 @@ class Contest < ActiveRecord::Base
     where('start_time <= ? AND ? <= end_time', Time.zone.now, Time.zone.now)
   })
 
+
+  def award_points
+    with_lock do
+      user_contests.processed.each do |uc|
+        PointTransaction.find_or_create_by!(user_id: uc.user_id, description: "#{self} [#{id}]") do |row|
+          row.point = uc.contest_points
+        end
+      end
+    end
+  end
 end

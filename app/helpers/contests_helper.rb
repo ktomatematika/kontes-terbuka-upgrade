@@ -42,4 +42,24 @@ module ContestsHelper
     safe_join(text.split('%1hal1soal', -1).map { |part| markdown_render(part) },
               image_tag('1hal1soal.png', alt: 'Penjelasan 1 soal di 1 halaman', class: 'img-responsive'))
   end
+
+  def create_data_row(data, cell)
+    tag.tr { safe_join(data.map { |value| content_tag(cell, value.to_s) }) }
+  end
+
+  def percentage(num)
+    number_to_percentage(num * 100, precision: 2)
+  end
+
+  def average(n)
+    n.to_f / @count
+  end
+
+  def can_see_summary?
+    @long_problems.none? { |problem| mask_score?(problem) }
+  end
+
+  def average_mark(submissions)
+    submissions.average(:score)&.round(2) || 0
+  end
 end

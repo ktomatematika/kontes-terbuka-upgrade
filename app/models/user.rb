@@ -116,4 +116,10 @@ class User < ActiveRecord::Base
   private def setting_password?
     new_record? || !password.nil?
   end
+
+  has_many :point_transactions
+
+  def point
+    point_transactions.sum(:point)
+  end
 end

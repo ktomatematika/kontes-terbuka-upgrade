@@ -10,3 +10,12 @@
           %p= @user.about_user.description
           = button_to 'Hapus', user_about_user_path(@user), method: :delete
         = link_to 'Profil panitia', edit_user_about_user_path(@user)
+  - if can?(:show_full, @user)
+    %h2= "Poin: #{@user.point}"
+    - @user.point_transactions.order(created_at: :desc).each do |row|
+      %p= "#{row.description} (#{row.point})"
+    %h2 Riwayat kontes
+    - @user.user_contests.includes(:contest).order(created_at: :desc).each do |entry|
+      %p= link_to entry.contest.name, contest_path(entry.contest)
+  - if can?(:destroy, @user) && @user != current_user && !@user.global_role?(:admin) && !@user.user_contests.exists? && !@user.point_transactions.exists?
+    = button_to 'Hapus akun', user_path(@user), method: :delete, data: { confirm: 'Hapus akun?' }
