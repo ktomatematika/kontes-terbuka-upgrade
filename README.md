@@ -36,7 +36,7 @@ From the repository root with the server prerequisites and PATH above, run
 
 ```bash
 check_dir=$(mktemp -d)
-git clone --local . "$check_dir/app"
+git clone --no-hardlinks . "$check_dir/app"
 cd "$check_dir/app"
 bundle install --jobs 1
 KTOM_DB_PREFIX=kontes_terbuka_upgrade_check PORT=3100 bin/verify
