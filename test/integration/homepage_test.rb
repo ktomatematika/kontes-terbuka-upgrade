@@ -120,4 +120,19 @@ class HomepageTest < ActionDispatch::IntegrationTest
     assert_redirected_to new_contest_user_contest_path(c)
     assert_empty UserContest.all
   end
+
+  test 'published results take precedence over the countdown for a later contest' do
+    ended = contest('Desember', 2.hours.ago, 1.minute.ago, 3.hours.from_now)
+    contest('Mendatang', 10.hours.from_now, 11.hours.from_now)
+    login
+    get home_path
+    assert_select '#home-contest-data', count: 1
+    ended.feedback_questions.create!(question: 'Bagaimana?')
+    ended.update!(result_released: true)
+    get home_path
+    assert_response :success
+    assert_select '#home-contest-data', count: 0
+    assert_select '#home-btn-daftar[href=?]', contest_path(ended), text: 'Hasil sudah diumumkan!'
+    assert_select '#prev-contests h5 a[href=?]', contest_path(ended)
+  end
 end

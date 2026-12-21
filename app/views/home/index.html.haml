@@ -12,7 +12,8 @@
       .col-md-8
         %section.home-section#this-contest
           - if contest
-            #home-contest-data{ data: { start: contest.start_time.iso8601, end: @deadline.iso8601, result: contest.result_time.iso8601, released: contest.result_released, result_label: contest.result_time.to_indo } }
+            - unless contest.result_released
+              #home-contest-data{ data: { start: contest.start_time.iso8601, end: @deadline.iso8601, result: contest.result_time.iso8601, result_label: contest.result_time.to_indo } }
             %h2#next-contest-name= contest.name
             %h3#next-contest-time
               - if contest.ended? && !contest.result_released

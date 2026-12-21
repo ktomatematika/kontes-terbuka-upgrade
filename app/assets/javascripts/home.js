@@ -1,6 +1,6 @@
 $(function() {
   var contest = $('#home-contest-data');
-  if (!contest.length || contest.data('released')) { return; }
+  if (!contest.length) { return; }
 
   var start = new Date(contest.data('start'));
   var end = new Date(contest.data('end'));
