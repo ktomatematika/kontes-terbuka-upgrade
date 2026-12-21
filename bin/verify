@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+export RAILS_ENV=development
+bundle check
+for env in development test; do
+  RAILS_ENV="$env" bin/rails db:prepare
+  RAILS_ENV="$env" bin/rails runner '
+    expected = ENV.fetch("KTOM_DB_PREFIX", "kontes_terbuka_upgrade") + "_" + Rails.env
+    ActiveRecord::Base.connection_pool.with_connection do |db|
+      abort "Wrong database" unless db.current_database == expected
+      puts "Connected to #{expected}"
+    end'
+done
+bin/rails zeitwerk:check
+RAILS_ENV=test bin/rails test
+port="${PORT:-3000}"
+mkdir -p tmp
+bin/rails server -b 127.0.0.1 -p "$port" >tmp/verify-server.log 2>&1 &
+pid=$!
+trap 'kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true' EXIT
+for i in {1..45}; do
+  sleep 1
+  kill -0 "$pid" 2>/dev/null || break
+  if grep -q 'Listening on' tmp/verify-server.log &&
+    [[ "$(curl --max-time 2 -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$port/up")" = 200 ]]; then
+    echo "GET /up returned 200"
+    exit 0
+  fi
+done
+cat tmp/verify-server.log >&2
+exit 1
