@@ -52,6 +52,13 @@ class LongProblem < ActiveRecord::Base
     "#{contest} no. #{problem_no}"
   end
 
+  def autofill
+    long_submissions.each do |ls|
+      tm = ls.temporary_markings.pluck(:mark)
+      ls.update!(score: tm.first) if tm.first && tm.all? { |x| x == tm.first }
+    end
+  end
+
   scope(:in_time, lambda {
     where('start_time IS NULL OR start_time <= ?', Time.zone.now)
     .where('end_time IS NULL OR end_time >= ?', Time.zone.now)

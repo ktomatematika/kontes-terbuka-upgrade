@@ -17,3 +17,8 @@
       - problems.order(:problem_no).each do |prob|
         %h5.problem_no No. #{prob.problem_no}
         = latex_and_markdown :div, prob.statement
+  - if can?(:assign_markers, Role)
+    = link_to 'Bagi koreksian', marker_contest_path(@contest), class: 'btn'
+  - @contest.long_problems.order(:problem_no).each do |lp|
+    - if can?(:mark, lp)
+      = link_to "Koreksi no. #{lp.problem_no}", long_problem_temporary_markings_path(lp), class: 'btn'

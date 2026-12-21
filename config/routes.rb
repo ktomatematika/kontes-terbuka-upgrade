@@ -4,9 +4,19 @@ Rails.application.routes.draw do
     get "maintenance" => "application#maintenance", as: :maintenance
     resources :contests, except: :edit do
       get :admin, on: :member
+      get 'marker', to: 'roles#assign_markers', on: :member
       resources :short_problems, path: 'short-problems', shallow: true, only: %i[create edit update destroy]
       post 'short-submissions', to: 'short_submissions#create_on_contest', as: :short_submissions
       resources :long_problems, path: 'long-problems', shallow: true, only: %i[create edit update destroy] do
+        member do
+          post 'marker', to: 'roles#create_marker'
+          delete 'marker', to: 'roles#remove_marker'
+          match 'autofill', via: %i[patch put]
+        end
+        get 'temporary-markings', to: 'temporary_markings#new_on_long_problem', as: :temporary_markings
+        post 'temporary-markings', to: 'temporary_markings#modify_on_long_problem'
+        get 'long-submissions', to: 'long_submissions#mark'
+        match 'long-submissions', to: 'long_submissions#submit_mark', via: %i[patch put]
         resources :long_submissions, path: 'long-submissions', only: %i[create destroy] do
           get '', to: 'long_submissions#download', on: :member, as: ''
         end

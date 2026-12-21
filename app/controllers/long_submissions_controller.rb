@@ -3,6 +3,32 @@ class LongSubmissionsController < ApplicationController
     head :forbidden
   end
 
+  include Grading
+  before_action only: %i[mark submit_mark] do
+    @long_problem = LongProblem.find(params[:long_problem_id])
+    authorize! :mark, @long_problem
+  end
+
+  def mark
+    @long_submissions = @long_problem.long_submissions
+                                     .order(:user_contest_id)
+                                     .includes(:user_contest)
+    @markers = User.with_role :marker, @long_problem
+    @contest = @long_problem.contest
+  end
+
+  def submit_mark
+    grade_batch do |submission, val|
+      feedback = "#{val[:comment]} #{val[:suggestion]}".strip
+      submission.score = LongSubmission.text_to_score(val[:score]) if val[:score].present?
+      submission.feedback = feedback if feedback.present?
+      submission.save!
+    end
+    return if performed?
+    redirect_to long_problem_long_submissions_path(@long_problem),
+                notice: 'Nilai berhasil diupdate!'
+  end
+
   def create
     @long_problem = LongProblem.find(params[:long_problem_id])
     entry = current_user.user_contests.find_by!(contest_id: @long_problem.contest_id)
@@ -31,7 +57,7 @@ class LongSubmissionsController < ApplicationController
 
   def download
     submission = LongSubmission.find(params[:id])
-    authorize! :download, submission
+    authorize! :download, submission unless can?(:mark, submission.long_problem)
     send_data submission.compress, filename: "peserta#{submission.user_contest_id}.zip",
               type: 'application/zip', disposition: 'attachment'
   rescue Errno::ENOENT

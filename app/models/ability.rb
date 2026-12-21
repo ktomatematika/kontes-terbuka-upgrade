@@ -52,6 +52,7 @@ class Ability
   end
 
   private def admin_abilities(_user)
+    can %i[mark autofill], LongProblem
     can :masq, Application
     can %i[new create update edit destroy preview], Contest
     can :manage, Role
@@ -59,6 +60,7 @@ class Ability
   end
 
   private def marking_manager_abilities(_user)
+    can :mark, LongProblem
     can :preview, Contest
     can %i[assign_markers create_marker remove_marker], Role
   end

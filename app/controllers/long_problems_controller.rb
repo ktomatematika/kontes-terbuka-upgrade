@@ -2,6 +2,11 @@ class LongProblemsController < ApplicationController
   include ProblemManagement
   load_and_authorize_resource param_method: :problem_params
 
+  def autofill
+    @long_problem.with_lock { @long_problem.autofill }
+    redirect_to long_problem_long_submissions_path(@long_problem)
+  end
+
   private def problem
     @long_problem
   end

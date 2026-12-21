@@ -2,7 +2,41 @@
 
 class RolesController < ApplicationController
   include AdminChanges
-  before_action -> { authorize! :manage, Role }
+  before_action -> { authorize! :manage, Role }, only: %i[create destroy manage]
+  before_action -> { authorize! action_name.to_sym, Role }, only: %i[assign_markers create_marker remove_marker]
+
+  def assign_markers
+    @contest = Contest.find params[:id]
+    @long_problems = @contest.long_problems.order(:problem_no)
+  end
+
+  def create_marker
+    @long_problem = LongProblem.find params[:id]
+    @contest = @long_problem.contest
+
+    user = User.find_by(username: params[:username], enabled: true, verification: nil)
+    unless user&.global_role?(:panitia)
+      flash[:alert] = 'User tidak ditemukan!'
+    else
+      @long_problem.with_lock { user.add_role(:marker, @long_problem) unless user.has_role?(:marker, @long_problem) }
+      flash[:notice] = 'Korektor berhasil ditambahkan!'
+    end
+
+    Ajat.info "marker_created|lp_id:#{@long_problem.id}|" \
+    "uid:#{user&.id}"
+    redirect_to marker_contest_path(@contest)
+  end
+
+  def remove_marker
+    @long_problem = LongProblem.find params[:id]
+    @contest = @long_problem.contest
+
+    User.find(params[:user_id]).remove_role :marker, @long_problem
+    Ajat.info "marker_removed|lp_id:#{@long_problem.id}|" \
+    "uid:#{params[:user_id]}"
+    redirect_to marker_contest_path(@contest),
+                notice: 'Korektor berhasil dibuang!'
+  end
 
   rescue_from CanCan::AccessDenied do
     audit_change(action_name, nil, 'denied')

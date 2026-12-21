@@ -26,6 +26,7 @@ class LongSubmission < ActiveRecord::Base
   # Associations
   belongs_to :user_contest
   belongs_to :long_problem
+  has_many :temporary_markings
   has_many :submission_pages, dependent: :destroy
 
 
@@ -49,7 +50,10 @@ class LongSubmission < ActiveRecord::Base
   end
 
   def self.text_to_score(txt)
-    txt == '-' ? nil : txt.to_i
+    return nil if txt == '-'
+    raise ArgumentError unless txt.to_s.match?(/\A[0-9]+\z/)
+
+    Integer(txt, 10)
   end
 
   def compress

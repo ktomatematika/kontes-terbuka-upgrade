@@ -1,0 +1,27 @@
+.container
+  %h1= @long_problem
+  - @long_submissions.each do |submission|
+    = link_to "Download #{submission.user_contest_id}", long_submission_path(submission), class: 'btn'
+  = form_tag long_problem_temporary_markings_path, id: 'mark-solo-form' do
+    %table.table.table-condensed.table-striped.table-responsive.small-table
+      %thead
+        = create_data_row(%w(ID Nilai Catatan) + @markers.pluck(:username),
+          :td)
+
+      %tbody
+        - @long_submissions.each do |s|
+          - tm = TemporaryMarking.find_by(long_submission: s,
+            user: current_user)
+          = create_data_row([s.user_contest_id,
+                             text_field_tag("marking[#{s.id}][mark]",
+                             tm.nil? ? '' : tm.mark.to_s,
+                             class: 'form-control'),
+                             text_field_tag("marking[#{s.id}][tags]",
+                             tm.nil? ? '' : tm.tags, class: 'form-control')] + show_if_done_array(s),
+                             'td')
+
+    = submit_tag 'Input nilai', class: 'btn'
+
+  = link_to 'Diskusi',
+    long_problem_long_submissions_path(long_problem_id: @long_problem.id),
+    class: 'btn'
