@@ -2,6 +2,7 @@
 
 class UsersController < ApplicationController
   include UserPasswordController
+  include AdminChanges
 
   GUEST_ACTIONS = %i[new check_unique create process_forgot_password reset_password process_reset_password verify].freeze
   skip_before_action :require_login, only: GUEST_ACTIONS
@@ -50,12 +51,34 @@ class UsersController < ApplicationController
   def edit; end
 
   def update
-    if @user.update(user_edit_noncredentials_params)
+    admin = can?(:edit_credentials, @user)
+    saved = if admin
+              as_admin do
+                @user.lock!
+                @user.update_by_admin(user_edit_params)
+              end
+            else
+              @user.update(user_edit_noncredentials_params)
+            end
+    audit_change('account_update', @user, saved ? 'success' : 'rejected') if admin
+    if saved
+      if @user.id == current_user.id && @user.saved_change_to_auth_token?
+        cookies.delete(:auth_token)
+        reset_session
+        return redirect_to login_users_path, notice: 'Silakan login kembali.'
+      end
       redirect_to user_path(@user), notice: 'User berhasil diupdate!'
     else
       flash.now[:alert] = 'Terdapat kesalahan!'
       render :edit, status: 422
     end
+  rescue CanCan::AccessDenied
+    audit_change('account_update', @user, 'denied')
+    head :forbidden
+  rescue ActiveRecord::RecordNotUnique
+    audit_change('account_update', @user, 'conflict')
+    flash.now[:alert] = 'Username atau email sudah digunakan.'
+    render :edit, status: 422
   end
 
   def referrer_update
@@ -102,6 +125,11 @@ class UsersController < ApplicationController
     params.require(:user).permit(:username, :email, :password, :password_confirmation,
                                  :fullname, :province_id, :status_id, :color_id, :school,
                                  :referrer_id, :terms_of_service, :osn)
+  end
+
+  def user_edit_params
+    params.require(:user).permit(:username, :email, :timezone, :fullname,
+                                 :province_id, :status_id, :color_id, :school)
   end
 
   def user_edit_noncredentials_params

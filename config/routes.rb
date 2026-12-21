@@ -2,6 +2,9 @@ Rails.application.routes.draw do
   get "up" => "rails/health#show", as: :rails_health_check
   if Rails.env.development? || Rails.env.test?
     get "maintenance" => "application#maintenance", as: :maintenance
+    resources :roles, only: %i[create destroy] do
+      get '', to: 'roles#manage', on: :collection, as: ''
+    end
     root 'welcome#index'
     %w[privacy privasi].each { |r| get "/#{r}", to: 'home#privacy' }
     %w[terms syarat ketentuan].each { |r| get "/#{r}", to: 'home#terms' }

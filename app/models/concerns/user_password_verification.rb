@@ -56,6 +56,10 @@ module UserPasswordVerification
     generate_token(:verification)
     generate_token(:auth_token)
     save!
+    deliver_reset_link
+  end
+
+  private def deliver_reset_link
     link = UserPasswordVerification.reset_verifier.generate(
       verification, expires_in: RESET_TIME, purpose: :password_reset
     )
@@ -78,6 +82,23 @@ module UserPasswordVerification
   def rotate_auth_token!
     generate_token(:auth_token)
     save!
+  end
+
+  def update_by_admin(attributes)
+    assign_attributes(attributes)
+    self.username = username&.downcase
+    return save unless will_save_change_to_username? || will_save_change_to_email?
+
+    generate_token(:auth_token)
+    generate_token(:verification) if !enabled? || verification.present?
+    return false unless save
+
+    if !enabled?
+      ActiveRecord.after_all_transactions_commit { send_verify_email }
+    elsif verification.present?
+      deliver_reset_link
+    end
+    true
   end
 
   def replace_password(new_password, confirmation)

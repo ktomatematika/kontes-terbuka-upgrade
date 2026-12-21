@@ -79,8 +79,12 @@ class User < ActiveRecord::Base
   validates :password_confirmation, presence: true, if: :setting_password?
   validate { errors.add(:password, 'maksimal 72 byte') if password && (!password.is_a?(String) || password.bytesize > 72) }
 
+  def global_role?(name)
+    roles.any? { |role| role.global? && role.name == name.to_s }
+  end
+
   def before_add_method(role)
-    return if Role.admins.exclude?(role.name) || has_role?(:panitia)
+    return if Role.admins.exclude?(role.name) || global_role?(:panitia)
 
     raise 'User is not panitia! Run `User.find(your_id).add_role :panitia` first.'
   end

@@ -7,13 +7,12 @@ class Ability
     return unless user&.enabled? && user.verification.nil?
 
     user_abilities(user)
-    panitia_abilities(user) if global_panitia?(user)
-  end
+    marker_abilities(user)
+    return unless user.global_role?(:panitia)
 
-  private def global_panitia?(user)
-    user.roles.any? do |role|
-      role.name == 'panitia' && role.resource_type.nil? && role.resource_id.nil?
-    end
+    panitia_abilities(user)
+    marking_manager_abilities(user) if user.global_role?(:marking_manager)
+    admin_abilities(user) if user.global_role?(:admin)
   end
 
   private def user_abilities(user)
@@ -29,5 +28,29 @@ class Ability
 
   private def panitia_abilities(_user)
     can %i[index_full show_full show], User
+  end
+
+  private def admin_abilities(_user)
+    can :manage, Role
+    can %i[edit update edit_credentials], User
+  end
+
+  private def marking_manager_abilities(_user)
+    can %i[assign_markers create_marker remove_marker], Role
+  end
+
+  private def marker_abilities(user)
+    ids = user.roles.filter_map do |role|
+      role.resource_id if role.name == 'marker' && role.resource_type == 'LongProblem'
+    end
+    return if ids.empty? || !defined?(LongProblem)
+
+    problems = LongProblem.where(id: ids).pluck(:id, :contest_id)
+    return if problems.empty?
+
+    can :admin, Application
+    can :download_marking_scheme, Contest, id: problems.map(&:second) if defined?(Contest)
+    can %i[download_submissions autofill upload_report mark], LongProblem, id: problems.map(&:first)
+    can %i[mark submit_mark], LongSubmission, long_problem_id: problems.map(&:first) if defined?(LongSubmission)
   end
 end

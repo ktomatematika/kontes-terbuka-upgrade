@@ -20,6 +20,13 @@
 class Role < ActiveRecord::Base
   scopify
 
+  GLOBAL_NAMES = %w[veteran panitia marking_manager problem_admin admin].freeze
+  scope :global, -> { where(resource_type: nil, resource_id: nil) }
+
+  def global?
+    resource_type.nil? && resource_id.nil?
+  end
+
   # Associations
   has_and_belongs_to_many :users, join_table: :users_roles
 
