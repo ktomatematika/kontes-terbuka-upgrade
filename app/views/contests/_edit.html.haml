@@ -49,4 +49,7 @@
       = f.label :rule, 'Peraturan', class: 'col-sm-3'
       .col-sm-9
         = f.text_area :rule, class: 'form-control'
+    = f.label :result_released do
+      = f.check_box :result_released
+    Siap dikeluarkan hasilnya!
   = f.submit class: 'btn'

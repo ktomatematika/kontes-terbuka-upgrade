@@ -22,3 +22,11 @@
   - @contest.long_problems.order(:problem_no).each do |lp|
     - if can?(:mark, lp)
       = link_to "Koreksi no. #{lp.problem_no}", long_problem_temporary_markings_path(lp), class: 'btn'
+  - if @user_contests
+    - if @contest.result_released
+      - if @result
+        = render 'own_results', contest: @contest, user_contest: @result, short_problems: @short_problems, long_problems: @long_problems, short_submissions: @result.short_submissions, long_submissions: @result.long_submissions
+      = render 'results', contest: @contest, short_problems: @short_problems, long_problems: @long_problems, user_contests: @user_contests, province_ucs: @province_ucs, no_short_probs: @short_problems.empty?
+    - else
+      %h2 HANYA PANITIA
+      = render 'all_results', short_problems: @short_problems, long_problems: @long_problems, user_contests: @user_contests, no_short_probs: @short_problems.empty?

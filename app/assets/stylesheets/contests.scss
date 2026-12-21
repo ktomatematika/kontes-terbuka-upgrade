@@ -1,0 +1,98 @@
+@import 'colors';
+
+.month-calendar {
+  display: table;
+  font-size: 14px;
+
+  .caption,
+  .th,
+  .td {
+    text-align: center;
+  }
+
+  .caption {
+    padding-top: 0;
+  }
+
+  .today {
+    border: double #000 1px !important;
+    font-weight: 600;
+  }
+
+  .has-contest {
+    background: #fff;
+  }
+
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+}
+
+@each $name, $color in $colors {
+  .month-calendar.has-shade[data-shade="#{$name}"] .has-contest {
+    background: lighten($color, 30);
+  }
+}
+
+#all-contests-container ~ .popover {
+  font-family: 'Titillium Web', sans-serif;
+
+  .popover-title {
+    background: #f3f3ee;
+  }
+
+  .popover-content {
+    background: #fff;
+  }
+}
+
+#download > a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.btn-center-container {
+  text-align: center;
+}
+
+.answer-input,
+.feedback-label,
+.feedback-input {
+  margin-bottom: 0.5em;
+  margin-top: 0.5em;
+}
+
+.latex > p {
+  display: inline;
+}
+
+#contest-buttons {
+  margin-bottom: 10px;
+}
+
+.long-problem-file {
+  display: inline-block;
+}
+
+.contest-result-tabs {
+  margin-top: 1em;
+}
+
+.contest-index-details {
+  background-color: #fff;
+  border: 1px solid #000;
+  border-radius: 1em;
+  color: inherit;
+  display: block;
+  margin: 1em;
+  padding: 1em;
+
+  h3 {
+    margin-top: 0;
+  }
+
+  &:hover {
+    text-decoration: none;
+  }
+}

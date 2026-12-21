@@ -4,6 +4,7 @@ Rails.application.routes.draw do
     get "maintenance" => "application#maintenance", as: :maintenance
     resources :contests, except: :edit do
       get :admin, on: :member
+      resources :feedback_questions, path: 'feedback-questions', only: :create
       get 'marker', to: 'roles#assign_markers', on: :member
       resources :short_problems, path: 'short-problems', shallow: true, only: %i[create edit update destroy]
       post 'short-submissions', to: 'short_submissions#create_on_contest', as: :short_submissions

@@ -17,6 +17,17 @@ module UserContestScope
         .select('user_contests.id, sum(coalesce(long_submissions.score, 0)) as long_mark')
     }
 
+    scope :processed, lambda {
+      joins("JOIN (#{UserContest.unscoped.include_marks.to_sql}) marks ON marks.id = user_contests.id")
+        .joins(:contest).select(<<~SQL.squish)
+          user_contests.*, marks.short_mark, marks.long_mark, marks.total_mark,
+          case when marks.total_mark >= gold_cutoff then 'Emas'
+               when marks.total_mark >= silver_cutoff then 'Perak'
+               when marks.total_mark >= bronze_cutoff then 'Perunggu'
+               else '' end as award
+        SQL
+    }
+
     scope :include_marks, lambda {
       joins("JOIN (#{UserContest.unscoped.short_marks.to_sql}) short_marks ON short_marks.id = user_contests.id")
         .joins("JOIN (#{UserContest.unscoped.long_marks.to_sql}) long_marks ON long_marks.id = user_contests.id")

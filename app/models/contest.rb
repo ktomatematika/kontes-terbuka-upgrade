@@ -3,6 +3,21 @@
 class Contest < ActiveRecord::Base
   include ContestAttributes
 
+  has_many :feedback_questions
+  validate :result_released_when_contest_ended
+  def result_released_when_contest_ended
+    return unless result_released && (!end_time || !ended?)
+
+    errors.add :result_released, 'after contest ended'
+  end
+
+  validate :result_released_with_nonzero_feedback_questions
+  def result_released_with_nonzero_feedback_questions
+    return unless result_released && feedback_questions.empty?
+
+    errors.add :result_released, 'must have > 0 feedback questions'
+  end
+
   has_many :short_problems
   has_many :long_problems, dependent: :destroy
   has_many :user_contests

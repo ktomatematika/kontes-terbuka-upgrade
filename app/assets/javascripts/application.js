@@ -3,6 +3,7 @@
 //= require katex.min
 //= require katex_render.min
 //= require contests_katex_render
+//= require contest_result_tabs
 //= require random_soal
 //= require colors
 //= require validate

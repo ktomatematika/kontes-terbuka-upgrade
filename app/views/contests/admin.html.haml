@@ -4,6 +4,9 @@
   %p Jumlah peserta: #{@contest.user_contests.count}
   - if can?(:update, @contest)
     = render 'edit'
+    - @contest.feedback_questions.each do |question|
+      %p= question.question
+    = render 'feedback_questions/manage'
     = button_to 'Hapus kontes', contest_path(@contest), method: :delete, data: { confirm: 'Hapus kontes?' }
   - if can?(:create, ShortProblem)
     = render 'short_problems/manage'

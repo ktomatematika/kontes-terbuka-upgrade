@@ -7,6 +7,32 @@ module ContestsHelper
                             .map { |u| ["#{u[0]} (#{u[1]})", u[0]] })
   end
 
+  def show_award
+    award = @result.award
+    return if award.empty?
+
+    content_tag :h3, "Anda mendapatkan penghargaan #{award.downcase}!"
+  end
+
+  def score(user_contest, long_problem)
+    user_contest.long_submissions.find { |ls| ls.long_problem_id == long_problem.id }&.score_text || '-'
+  end
+
+  def mask_score?(long_problem)
+    !@contest.result_released && current_user.has_role?(:marker, long_problem)
+  end
+
+  def score_out_of_total(lpr)
+    "#{score(@result, lpr)}/#{lpr.max_score} poin"
+  end
+
+  def status(short_sub, short_prob)
+    return '' if short_sub.nil?
+    return 'text-success' if short_sub.answer == short_prob.answer
+
+    'text-danger'
+  end
+
   def contest_rules(contest)
     replacements = { '%name' => contest.name }
     %i[start_time end_time result_time feedback_time].each do |key|

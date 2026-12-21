@@ -11,6 +11,15 @@ module ContestAttributes
     "#{id}-#{name.downcase.gsub(/[^0-9A-Za-z ]/, '').tr(' ', '-')}"
   end
 
+  def max_score
+    short_problems.sum(:correct_score) + long_problems.sum(:max_score)
+  end
+
+  def results
+    ranked = user_contests.processed.select('RANK() OVER (ORDER BY marks.total_mark DESC) AS rank')
+    UserContest.from(ranked, :user_contests).order(:rank, :id)
+  end
+
   def started?
     Time.zone.now >= start_time
   end

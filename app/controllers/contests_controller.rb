@@ -29,7 +29,18 @@ class ContestsController < ApplicationController
     if @contest.currently_in_contest?
       @user_contest = UserContest.find_by(contest: @contest, user: current_user)
       redirect_to new_contest_user_contest_path(@contest) if @user_contest.nil?
+    elsif @contest.ended? && (can?(:preview, @contest) || @contest.result_released)
+      show_results
     end
+  end
+
+  private def show_results
+    @short_problems = @contest.short_problems.order(:problem_no)
+    @long_problems = @contest.long_problems.order(:problem_no)
+    results = @contest.results.includes(:long_submissions, user: %i[roles province]).to_a
+    @province_ucs = results.select { |uc| uc.user.province_id == current_user.province_id }
+    @result = results.find { |uc| uc.user_id == current_user.id }
+    @user_contests = results.select { |uc| uc.total_mark >= @contest.bronze_cutoff }
   end
 
   def index
@@ -44,7 +55,7 @@ class ContestsController < ApplicationController
   end
 
   def update
-    if @contest.update(contest_params)
+    if @contest.update(contest_params.merge(params.require(:contest).permit(:result_released)))
       Ajat.info "contest_updated|id:#{@contest.id}"
       flash[:notice] = "#{@contest} berhasil diubah."
     else
