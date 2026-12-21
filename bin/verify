@@ -25,6 +25,9 @@ for i in {1..45}; do
   if grep -q 'Listening on' tmp/verify-server.log &&
     [[ "$(curl --max-time 2 -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$port/up")" = 200 ]]; then
     echo "GET /up returned 200"
+    curl --fail --silent --show-error --max-time 45 "http://127.0.0.1:$port/maintenance" >tmp/verify-maintenance.html
+    grep -q 'Kami sedang melakukan beberapa perbaikan' tmp/verify-maintenance.html
+    echo "GET /maintenance returned the KTOM preview"
     exit 0
   fi
 done

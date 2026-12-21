@@ -1,6 +1,23 @@
 # Kontes Terbuka upgrade
 
-Step 1 is a development-only Rails 8.1 skeleton. It preserves the KontesTerbuka namespace and the [original project's](https://github.com/ktomatematika/kontes-terbuka/tree/fcf48b957dd549be9c3e38691856883e187656ec) GPLv3 license. The only application endpoint is GET /up. Step 2 adds the original database structure and reference rows. Contest screens are deferred.
+Step 1 is a development-only Rails 8.1 skeleton. It preserves the KontesTerbuka namespace and the [original project's](https://github.com/ktomatematika/kontes-terbuka/tree/fcf48b957dd549be9c3e38691856883e187656ec) GPLv3 license. GET /up is the service health check. Step 2 adds the original database structure and reference rows. Contest screens are deferred.
+
+## Step 3 — Shared views and utilities
+
+Open [the maintenance preview](http://127.0.0.1:3000/maintenance) through the
+existing SSH tunnel. The preview uses the original Indonesian page, local
+Bootstrap styles, jQuery, FlowType and KaTeX. Wait at least a second between
+clicks on the illustration because the original selector uses the clock.
+The preview route only exists in development and test. The home page and
+authentication are still deferred.
+
+Use the Ruby PATH below, then run `bundle install --jobs 1`. SassC compiles native
+code on first install. Run `KTOM_DB_PREFIX=kontes_terbuka_upgrade_check PORT=3100 bin/verify`
+on the check pair. The verifier now checks both HTTP routes. For an asset build,
+run `RAILS_ENV=test bin/rails assets:precompile` in a disposable clone to avoid
+leaving stale files in the running development checkout. Restart the application
+service after updating dependencies or initializers. See the [source inventory
+and browser checks](docs/step-3-parity.md).
 
 ## Prepare the development server
 

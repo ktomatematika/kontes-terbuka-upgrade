@@ -1,0 +1,9 @@
+//= link_tree ../images .png
+//= link favicon/favicon.ico
+//= link favicon/safari-pinned-tab.svg
+//= link_tree ../../../vendor/assets/fonts
+//= link application.css
+//= link katex.min.css
+//= link application.js
+//= link favicon/manifest.json
+//= link favicon/browserconfig.xml
