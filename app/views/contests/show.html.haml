@@ -30,3 +30,7 @@
     - else
       %h2 HANYA PANITIA
       = render 'all_results', short_problems: @short_problems, long_problems: @long_problems, user_contests: @user_contests, no_short_probs: @short_problems.empty?
+  - if @contest.problem_pdf_file_name && can?(:download_problem_pdf, @contest)
+    = link_to 'Download soal', problem_pdf_contest_path(@contest), class: 'btn'
+  - if @contest.marking_scheme_file_name && can?(:download_marking_scheme, @contest)
+    = link_to 'Download Marking Scheme', ms_pdf_contest_path(@contest), class: 'btn'

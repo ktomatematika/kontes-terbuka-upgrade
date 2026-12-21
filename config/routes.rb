@@ -4,12 +4,21 @@ Rails.application.routes.draw do
     get "maintenance" => "application#maintenance", as: :maintenance
     resources :contests, except: :edit do
       get :admin, on: :member
+      member do
+        post 'read-problems', to: 'contests#read_problems'
+        get 'results', to: 'contests#download_results', defaults: { format: 'pdf' }
+        get 'problem-pdf', to: 'contests#download_problem_pdf'
+        get 'ms-pdf', to: 'contests#download_marking_scheme'
+        get 'reports', to: 'contests#download_reports'
+      end
       resources :feedback_questions, path: 'feedback-questions', only: :create
       get 'marker', to: 'roles#assign_markers', on: :member
       resources :short_problems, path: 'short-problems', shallow: true, only: %i[create edit update destroy]
       post 'short-submissions', to: 'short_submissions#create_on_contest', as: :short_submissions
       resources :long_problems, path: 'long-problems', shallow: true, only: %i[create edit update destroy] do
         member do
+          get 'submissions', to: 'long_problems#download_submissions'
+          post 'upload-report', to: 'long_problems#upload_report'
           post 'marker', to: 'roles#create_marker'
           delete 'marker', to: 'roles#remove_marker'
           match 'autofill', via: %i[patch put]
@@ -36,6 +45,9 @@ Rails.application.routes.draw do
     %w[contact kontak hubungi].each { |r| get "/#{r}", to: 'home#contact' }
 
     resources :users, only: %i[index new create show edit update], constraints: { id: /\d+(?:-[a-zA-Z0-9]+)?/ } do
+      resource :about_user, path: 'about-user', only: %i[create edit update destroy] do
+        get :image
+      end
       member do
         get 'change-password', to: 'users#change_password'
         post 'change-password', to: 'users#process_change_password'

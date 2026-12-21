@@ -28,6 +28,7 @@
 #
 class LongProblem < ActiveRecord::Base
   resourcify
+  include PrivateFiles
 
   include ProblemTimesValidation
   validates :problem_no, uniqueness: { scope: :contest_id }
@@ -41,7 +42,7 @@ class LongProblem < ActiveRecord::Base
   has_many :submission_pages, through: :long_submissions
   validates :max_score, numericality: { only_integer: true, greater_than_or_equal_to: 0 }
   validate do
-    if will_save_change_to_problem_no? && persisted? && long_submissions.exists?
+    if will_save_change_to_problem_no? && persisted? && (long_submissions.exists? || report_file_name.present?)
       errors.add :problem_no, :invalid
     end
   end

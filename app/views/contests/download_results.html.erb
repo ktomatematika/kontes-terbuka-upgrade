@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<% user_contests = contest.results.includes(user: :roles) %>
+<% long_problems = contest.long_problems.order('problem_no') %>
+<% no_short_probs = contest.short_problems.empty? %>
+
+<html>
+  <head>
+    <title>Hasil <%= contest %></title>
+    <meta charset="utf-8">
+    <style>
+      body { font-family: sans-serif; font-size: 12px; }
+      table { width: 100%; border-collapse: collapse; }
+      th, td { border: .5px solid black; padding: 5px; text-align: center; }
+      tr { break-inside: avoid; }
+      caption { font-size: 22px; margin-bottom: 10px; }
+      .emas { background: #ffe766; } .perak { background: #dadada; } .perunggu { background: #e6bf99; }
+      #results-img { height: 80px; display: block; margin: auto; }
+    </style>
+  </head>
+  <body>
+    <img id="results-img" alt="KTOM" src="data:image/png;base64,<%= Base64.strict_encode64(Rails.root.join('app/assets/images/logo-hires.png').binread) %>">
+    <p>Versi <%= Time.zone.now.strftime('%d-%m-%Y %H:%M:%S GMT%z') %></p>
+    <table class="table table-bordered" id="contest-results-pdf">
+      <caption>Hasil <%= contest %></caption>
+      <thead>
+        <tr>
+          <th>Peringkat</th>
+          <th>Username</th>
+          <% unless no_short_probs %>
+            <th>Bagian A</th>
+          <% end %>
+          <% long_problems.each do |lp| %>
+            <th>Bagian B no. <%= lp.problem_no %></th>
+          <% end %>
+          <th>Total</th>
+          <th>Penghargaan</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% user_contests.each do |uc| %>
+          <% user = uc.user %>
+          <tr class="<%= row_classes(user, [uc.award.downcase]).join(' ') %>">
+            <td><%= uc.rank %></td>
+            <td><%= user.username %></td>
+            <% unless no_short_probs %>
+              <td><%= uc.short_mark %></td>
+            <% end %>
+            <% long_problems.each do |lp| %>
+              <td><%= score(uc, lp) %></td>
+            <% end %>
+            <td><%= uc.total_mark %></td>
+            <td><%= uc.award %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </body>
+</html>

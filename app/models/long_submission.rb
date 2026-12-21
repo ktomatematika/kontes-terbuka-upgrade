@@ -57,18 +57,6 @@ class LongSubmission < ActiveRecord::Base
   end
 
   def compress
-    require 'open3'
-    paths = submission_pages.order(:page_number).map(&:path)
-    raise Errno::ENOENT if paths.empty? || paths.any? { |path| !path.file? }
-
-    zip, _, status = Open3.capture3('python3', '-I', '-c', <<~PY, *paths.map(&:to_s), binmode: true)
-      import sys, zipfile, os
-      with zipfile.ZipFile(sys.stdout.buffer, 'w') as archive:
-          for path in sys.argv[1:]:
-              archive.write(path, os.path.basename(path))
-    PY
-    raise IOError unless status.success?
-
-    zip
+    ZipFileGenerator.new(submission_pages.order(:page_number).map(&:path)).write
   end
 end

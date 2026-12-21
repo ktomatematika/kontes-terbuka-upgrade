@@ -11,3 +11,17 @@
   - if can?(:create, ShortProblem)
     = render 'short_problems/manage'
     = render 'long_problems/manage'
+  - if can?(:update_marking_scheme, @contest) && cannot?(:update, @contest)
+    = form_for @contest, html: { multipart: true } do |f|
+      = f.file_field :marking_scheme
+      = f.submit 'Upload Marking Scheme', class: 'btn'
+  - if can?(:read_problems, @contest)
+    %h2 TeX
+    = form_tag read_problems_contest_path(@contest), multipart: true do
+      = file_field_tag :problem_tex, required: true
+      = text_field_tag :answers, '', placeholder: '1,2,3'
+      = check_box_tag :compile_only
+      = label_tag :compile_only, 'Compile only'
+      = submit_tag 'Baca TeX', class: 'btn'
+  - if can?(:download_reports, @contest) && @contest.long_problems.where.not(report_file_name: nil).exists?
+    = link_to 'Download laporan', reports_contest_path(@contest), class: 'btn'

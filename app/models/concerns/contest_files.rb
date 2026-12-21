@@ -1,0 +1,31 @@
+require 'open3'
+
+module ContestFiles
+  extend ActiveSupport::Concern
+  include PrivateFiles
+
+  def compress_reports
+    paths = long_problems.filter_map { |problem| problem.file_path(:report) }
+    ZipFileGenerator.new(paths).write
+  end
+
+  def results_location
+    PrivateFiles.root.join('contest_files', 'results', "#{id}.pdf")
+  end
+
+  def refresh_results_pdf(html)
+    tools = ENV.fetch('KTOM_TOOLS', File.join(Dir.home, 'codex-ws'))
+    python = File.join(tools, 'browser-51/runtime/venv/bin/python')
+    data, _, status = Open3.capture3(python, '-I', Rails.root.join('bin/results-pdf').to_s,
+                                    stdin_data: html, binmode: true)
+    raise IOError unless status.success? && data.start_with?('%PDF-')
+
+    FileUtils.mkdir_p(results_location.dirname, mode: 0o700)
+    Tempfile.create('results', results_location.dirname, binmode: true) do |file|
+      file.write(data)
+      file.close
+      File.rename(file.path, results_location)
+    end
+    data
+  end
+end

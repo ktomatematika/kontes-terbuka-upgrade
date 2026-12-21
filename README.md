@@ -1,6 +1,6 @@
 # Kontes Terbuka upgrade
 
-Step 1 is a development-only Rails 8.1 skeleton. It preserves the KontesTerbuka namespace and the [original project's](https://github.com/ktomatematika/kontes-terbuka/tree/fcf48b957dd549be9c3e38691856883e187656ec) GPLv3 license. GET /up is the service health check. Step 2 adds the original database structure and reference rows. Contest screens are deferred.
+Step 1 is a development-only Rails 8.1 skeleton. It preserves the KontesTerbuka namespace and the [original project's](https://github.com/ktomatematika/kontes-terbuka/tree/fcf48b957dd549be9c3e38691856883e187656ec) GPLv3 license. GET /up is the service health check. Step 2 adds the original database structure and reference rows. The contest workflow is described in [Steps 6–10](docs/steps-6-10-parity.md).
 
 ## Step 3 — Shared views and utilities
 
@@ -8,8 +8,7 @@ Open [the maintenance preview](http://127.0.0.1:3000/maintenance) through the
 existing SSH tunnel. The preview uses the original Indonesian page, local
 Bootstrap styles, jQuery, FlowType and KaTeX. Wait at least a second between
 clicks on the illustration because the original selector uses the clock.
-The preview route only exists in development and test. The home page and
-authentication are still deferred.
+The preview route only exists in development and test. Account and role flows were added in Steps 4 and 5.
 
 Use the Ruby PATH below, then run `bundle install --jobs 1`. SassC compiles native
 code on first install. Run `KTOM_DB_PREFIX=kontes_terbuka_upgrade_check PORT=3100 bin/verify`
@@ -163,3 +162,9 @@ createdb -O ktom_app "$recovery" &&
 
 Confirm the expected tables and records before any switch. Keep the backup until
 the development application and tests have been independently verified.
+
+## Local contest workflow (Steps 6–10)
+
+Use the existing private schema and the setup above. Use synthetic accounts only. A verified panitia with global admin can create a contest from /contests. Enter times in the account's local zone. Join via the rules screen. Problem admins manage problems. Participants answer and upload private files. Assign markers through Bagi koreksian, save temporary marks, then enter final grades through Diskusi. The admin adds a feedback question, waits for the end and checks the release box. Release is manual. The original SQL interval is displayed as hh:mm:ss.
+
+Private files are under storage/<environment>/contest_files and storage/<environment>/system. Preserve metadata and files together. Never point public assets at storage. The server needs Python 3 with zipfile. Print rendering uses the existing browser-51 Playwright environment and TeX uses the extracted tex-10 runtime. Set KTOM_TOOLS to the parent of both directories (default $HOME/codex-ws). See bin/setup-tex for rebuilding the local runtime on the development Ubuntu host. No system installation or external delivery is needed. Test assets come from fcf48b95 test/support. Results are regenerated at download. File format and historical import acceptance remain staging tasks.

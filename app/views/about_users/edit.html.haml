@@ -1,0 +1,4 @@
+.container
+  = form_for @about_user, url: user_about_user_path(@user), html: { multipart: true } do |f|
+    = render partial: 'form', locals: { f: f }
+    = f.submit 'Update', class: 'btn'

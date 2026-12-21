@@ -2,7 +2,13 @@
 
 class ContestsController < ApplicationController
   load_resource
-  authorize_resource
+  authorize_resource except: :update
+  rescue_from PrivateFiles::Invalid, ActiveRecord::RecordInvalid do
+    head :unprocessable_entity
+  end
+  rescue_from Errno::ENOENT, ActionController::MissingFile do
+    head :not_found
+  end
   rescue_from CanCan::AccessDenied do
     head :forbidden
   end
@@ -55,7 +61,21 @@ class ContestsController < ApplicationController
   end
 
   def update
-    if @contest.update(contest_params.merge(params.require(:contest).permit(:result_released)))
+    admin = can?(:update, @contest)
+    authorize! :update_marking_scheme, @contest unless admin
+    fields = params.require(:contest)
+    saved = @contest.with_lock do
+      if admin
+        @contest.assign_attributes(contest_params.merge(fields.permit(:result_released)))
+        next false unless @contest.save
+        @contest.store_file(:problem_pdf, fields[:problem_pdf], %w[application/pdf]) if fields[:problem_pdf]
+      elsif fields.keys != ['marking_scheme']
+        raise CanCan::AccessDenied
+      end
+      @contest.store_file(:marking_scheme, fields[:marking_scheme], %w[application/pdf]) if fields[:marking_scheme]
+      true
+    end
+    if saved
       Ajat.info "contest_updated|id:#{@contest.id}"
       flash[:notice] = "#{@contest} berhasil diubah."
     else
@@ -70,6 +90,35 @@ class ContestsController < ApplicationController
     @contest.destroy
     Ajat.warn "contest_destroyed|#{@contest}"
     redirect_to contests_path, notice: 'Kontes berhasil dihilangkan!'
+  end
+
+  def download_problem_pdf
+    return head :not_found unless @contest.file_path(:problem_pdf)&.file?
+
+    send_file @contest.file_path(:problem_pdf).to_s, type: 'application/pdf'
+  end
+
+  def download_marking_scheme
+    return head :not_found unless @contest.file_path(:marking_scheme)&.file?
+
+    send_file @contest.file_path(:marking_scheme).to_s, type: 'application/pdf'
+  end
+
+  def download_reports
+    send_data @contest.compress_reports, filename: "laporan-#{@contest.id}.zip", type: 'application/zip'
+  end
+
+  def read_problems
+    reader = TexReader.new(@contest, params[:answers].to_s.split(','), params[:problem_tex])
+    reader.run(compile_only: params[:compile_only] == '1')
+    redirect_to admin_contest_path(@contest), notice: 'TeX berhasil dibaca!'
+  end
+
+  def download_results
+    html = render_to_string(template: 'contests/download_results', formats: [:html],
+                            locals: { contest: @contest }, layout: false)
+    send_data @contest.refresh_results_pdf(html), type: 'application/pdf',
+              disposition: 'inline', filename: "hasil-#{@contest.id}.pdf"
   end
 
   private def contest_params

@@ -2,6 +2,8 @@
 
 class Contest < ActiveRecord::Base
   include ContestAttributes
+  include ContestFiles
+  after_destroy_commit { FileUtils.rm_f(results_location) }
 
   has_many :feedback_questions
   validate :result_released_when_contest_ended

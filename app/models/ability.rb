@@ -14,7 +14,9 @@ class Ability
     panitia_abilities(user)
     return if impersonating
 
-    can :admin, Contest
+    can %i[admin download_problem_pdf download_reports], Contest
+    can %i[create edit update destroy image], AboutUser, user_id: user.id
+    can %i[read_problems update_marking_scheme], Contest if user.global_role?(:problem_admin) || user.global_role?(:admin)
     if user.global_role?(:problem_admin) || user.global_role?(:admin)
       can %i[create edit update destroy], [ShortProblem, LongProblem]
     end
@@ -26,6 +28,10 @@ class Ability
   private def user_abilities(user)
     user_related_user_abilities(user)
     can %i[index show], Contest
+    can :download_results, Contest, result_released: true
+    can :download_problem_pdf, Contest do |contest|
+      user.user_contests.exists?(contest_id: contest.id)
+    end
     can :update, ShortSubmission do |record|
       eligible?(user, record.user_contest, record.short_problem)
     end
@@ -52,7 +58,8 @@ class Ability
   end
 
   private def admin_abilities(_user)
-    can %i[mark autofill], LongProblem
+    can %i[mark autofill upload_report download_submissions], LongProblem
+    can :download_marking_scheme, Contest
     can :masq, Application
     can %i[new create update edit destroy preview], Contest
     can :manage, Role
@@ -60,7 +67,8 @@ class Ability
   end
 
   private def marking_manager_abilities(_user)
-    can :mark, LongProblem
+    can %i[mark download_submissions], LongProblem
+    can :download_marking_scheme, Contest
     can :preview, Contest
     can %i[assign_markers create_marker remove_marker], Role
   end

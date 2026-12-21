@@ -1,0 +1,22 @@
+import os
+import sys
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+
+runtime = Path(sys.prefix).parent
+os.environ.update(PLAYWRIGHT_BROWSERS_PATH=str(runtime/'browsers'),
+                  LD_LIBRARY_PATH=str(runtime/'usr/lib/x86_64-linux-gnu'),
+                  FONTCONFIG_FILE=str(runtime/'fonts.conf'))
+html = sys.stdin.buffer.read().decode('utf-8')
+with sync_playwright() as p:
+    browser = p.chromium.launch(headless=True)
+    try:
+        page = browser.new_page(java_script_enabled=False, offline=True)
+        page.route('**/*', lambda route: route.abort())
+        page.set_content(html)
+        sys.stdout.buffer.write(page.pdf(format='A4', landscape=True, print_background=True,
+            display_header_footer=True, header_template='<span></span>',
+            footer_template='<div style="font-size:9px;margin:auto">Halaman <span class="pageNumber"></span> dari <span class="totalPages"></span></div>',
+            margin={'bottom':'16mm','top':'10mm','left':'10mm','right':'10mm'}))
+    finally:
+        browser.close()

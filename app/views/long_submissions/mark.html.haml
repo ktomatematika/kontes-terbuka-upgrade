@@ -27,3 +27,10 @@
             = latex_and_markdown :td, s.feedback, ['mark-text']
 
     = submit_tag 'Input nilai', class: 'btn', method: :patch
+  - if can?(:upload_report, @long_problem)
+    %h2 Upload Laporan
+    = form_for :long_problem, url: upload_report_long_problem_path(@long_problem), html: { multipart: true } do |f|
+      = f.file_field :report
+      = f.submit 'Upload', class: 'btn'
+  - if can?(:download_submissions, @long_problem)
+    = link_to 'Download semua submisi', submissions_long_problem_path(@long_problem), class: 'btn'

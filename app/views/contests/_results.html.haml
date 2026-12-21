@@ -1,5 +1,6 @@
 %article#all-result
   %h2 Hasil Kontes
+  = link_to 'Download Hasil Lengkap', results_contest_path(contest), class: 'btn btn-lg' if can?(:download_results, contest)
   %ul.nav.nav-tabs.contest-result-tabs
     %li.active{ role: 'presentation' }
       %a{ href: '#', data: { tab: 'same_province' } }

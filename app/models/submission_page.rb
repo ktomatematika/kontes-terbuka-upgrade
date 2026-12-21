@@ -35,7 +35,7 @@ class SubmissionPage < ActiveRecord::Base
     no = problem.problem_no
     uid = long_submission.user_contest_id
     extension = TYPES.fetch(submission_content_type)
-    Rails.root.join('storage', Rails.env, 'contest_files', 'submissions',
+    PrivateFiles.root.join('contest_files', 'submissions',
                     "kontes#{cid}", "no#{no}", "peserta#{uid}",
                     "kontes#{cid}_no#{no}_peserta#{uid}_hal#{page_number}.#{extension}")
   end
