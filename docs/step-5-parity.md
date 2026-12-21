@@ -75,3 +75,15 @@ Run `bash ~/codex-ws/check-ktom-5-3.sh` against the isolated check databases. Ru
 ### Host verification
 
 The clean clone at `9c95e5f` passed 47 tests and 807 assertions with no failures, errors or skips (seed 16345). The development and test check databases each matched 154 catalog entries and 124 migration versions. Eager loading and all four HTTP checks passed. The candidate assets also compiled successfully.
+
+### Step 5.3 browser results
+
+Chromium 161 passed guest and participant denial, target permissions, visible actor and target identities, explicit exit, logout and fresh login. The independent participant session stayed valid. Screenshots are in the workspace under `browser-53/run.bqpTRzkh`.
+
+# Step 5.4 — Release verification
+
+The release runner tests a pinned clean checkout and verifies a byte-for-byte unchanged db tree against Step 4. The test suite includes the original role model checks, combined role permissions and rejected requests without CSRF tokens. The HTTP checks cover /up, /maintenance, /users/sign and guest redirects on /users, /roles and /penguasa.
+
+Use a disposable database for Chromium, independent browser sessions and synthetic users only. Require the combined browser checks and database cleanup to finish before fast-forwarding local main. Run the live development health and guest checks again after restarting ktom-upgrade. No production changes. For failures after activation, preserve the log and revert only the commits after b62597d on a clean checkout, then restore the Step 4 bundle and restart the application. Do not reset the database.
+
+Remaining ownership follows the master plan. Contest access and enrollment return in Step 6, problem administration and submission rules in Step 7, marker assignment routes and marking oversight in Step 8, AboutUser attachments and account deletion review in Step 10, notifications in Step 11 and remaining organizer dashboard sections in Step 12. Keep the scoped grants for implemented actions until their owning modules restore the remaining rules.

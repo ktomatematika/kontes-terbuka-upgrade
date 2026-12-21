@@ -32,9 +32,11 @@ for i in {1..45}; do
     grep -q 'id="register"' tmp/verify-sign.html
     grep -q 'id="login"' tmp/verify-sign.html
     echo "GET /users/sign returned registration and login forms"
-    redirect=$(curl --silent --show-error --max-time 15 -o /dev/null -w '%{http_code} %{redirect_url}' "http://127.0.0.1:$port/users")
-    [[ "$redirect" == "302 http://127.0.0.1:$port/users/login?redirect=%2Fusers" ]]
-    echo "GET /users requires login"
+    for path in users roles penguasa; do
+      redirect=$(curl --silent --show-error --max-time 15 -o /dev/null -w '%{http_code} %{redirect_url}' "http://127.0.0.1:$port/$path")
+      [[ "$redirect" == "302 http://127.0.0.1:$port/users/login?redirect=%2F$path" ]]
+      echo "GET /$path requires login"
+    done
     exit 0
   fi
 done
