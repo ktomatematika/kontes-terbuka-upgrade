@@ -2,5 +2,31 @@ Rails.application.routes.draw do
   get "up" => "rails/health#show", as: :rails_health_check
   if Rails.env.development? || Rails.env.test?
     get "maintenance" => "application#maintenance", as: :maintenance
+    root 'welcome#index'
+    %w[privacy privasi].each { |r| get "/#{r}", to: 'home#privacy' }
+    %w[terms syarat ketentuan].each { |r| get "/#{r}", to: 'home#terms' }
+    %w[contact kontak hubungi].each { |r| get "/#{r}", to: 'home#contact' }
+
+    resources :users, only: %i[new create show edit update], constraints: { id: /\d+(?:-[a-zA-Z0-9]+)?/ } do
+      member do
+        get 'change-password', to: 'users#change_password'
+        post 'change-password', to: 'users#process_change_password'
+        patch 'referrer-update', to: 'users#referrer_update'
+        put 'referrer-update', to: 'users#referrer_update'
+      end
+
+      collection do
+        get 'sign', to: 'welcome#sign'
+        get 'register', to: 'users#new'
+        get 'login', to: 'sessions#new'
+        post 'login', to: 'sessions#create'
+        delete 'logout', to: 'sessions#destroy'
+        post 'forgot', to: 'users#process_forgot_password'
+        post 'check', to: 'users#check_unique'
+        get 'verify/:verification', to: 'users#verify', as: 'verify'
+        get 'reset-password/:verification', to: 'users#reset_password', as: 'reset_password'
+        post 'reset-password/:verification', to: 'users#process_reset_password'
+      end
+    end
   end
 end

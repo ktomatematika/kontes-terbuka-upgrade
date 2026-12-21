@@ -3,6 +3,12 @@
 //= require katex.min
 //= require katex_render.min
 //= require random_soal
+//= require colors
+//= require validate
+//= require validator
+//= require sign
+//= require sign_validator
+//= require password_validator
 
 $(function() {
   $('body').flowtype({

@@ -10,7 +10,7 @@ class MaintenanceTest < ActionDispatch::IntegrationTest
       assert_select "html[lang=id] title", "Kontes Terbuka Olimpiade Matematika"
       assert_select "body[nav-logo-only][no-footer]"
       assert_select "#essential-data[data-color=Hijau][data-timezone=WIB]"
-      assert_select "#top-navbar-logo a[href=?] img[alt=?]", maintenance_path, "Logo KTOM"
+      assert_select "#top-navbar-logo a[href=?] img[alt=?]", root_path, "Logo KTOM"
       assert_select "h1", "Maintenance"
       assert_select "h3", "Kami sedang melakukan beberapa perbaikan. Mohon bersabar!"
       assert_select "img.ganti-soal[alt=Maintenance]"
@@ -24,7 +24,7 @@ class MaintenanceTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "only the maintenance preview and existing health check are exposed" do
+  test "maintenance is read-only and unknown routes stay absent" do
     assert_raises(ActionController::RoutingError) do
       Rails.application.routes.recognize_path("/not-a-ktom-route", method: :get)
     end

@@ -1,5 +1,10 @@
 //= require_self
 //= require body_attributes
+//= require sign
+//= require users
+//= require user_colors
+//= require loading
+//= require nag
 
 // 'bootstrap-sprockets' must be imported before 'bootstrap' and 'bootstrap/variables'
 @import 'bootstrap-sprockets';

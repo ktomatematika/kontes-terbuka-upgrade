@@ -1,0 +1,8 @@
+%h2 Info
+%p= "Nama lengkap: #{@user.fullname}"
+%p= "Email: #{@user.email}"
+%p Provinsi: #{@user.province}
+%p Status: #{@user.status}
+%p Sekolah/institusi: #{@user.school}
+= link_to 'Edit Profil', edit_user_path(@user), class: 'btn'
+= link_to 'Ganti Password', change_password_user_path(@user), class: 'btn'

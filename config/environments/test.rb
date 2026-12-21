@@ -1,4 +1,6 @@
 Rails.application.configure do
+  # Avoid logging SQL binds containing credentials or account tokens.
+  config.log_level = :info
   config.enable_reloading = false
   config.eager_load = true
   config.consider_all_requests_local = true

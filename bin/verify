@@ -28,6 +28,10 @@ for i in {1..45}; do
     curl --fail --silent --show-error --max-time 45 "http://127.0.0.1:$port/maintenance" >tmp/verify-maintenance.html
     grep -q 'Kami sedang melakukan beberapa perbaikan' tmp/verify-maintenance.html
     echo "GET /maintenance returned the KTOM preview"
+    curl --fail --silent --show-error --max-time 45 "http://127.0.0.1:$port/users/sign" >tmp/verify-sign.html
+    grep -q 'id="register"' tmp/verify-sign.html
+    grep -q 'id="login"' tmp/verify-sign.html
+    echo "GET /users/sign returned registration and login forms"
     exit 0
   fi
 done

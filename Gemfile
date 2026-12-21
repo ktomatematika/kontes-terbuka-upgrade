@@ -12,3 +12,7 @@ gem "sprockets-rails", "~> 3.5"
 gem "sassc-rails", "~> 2.1"
 gem "bootstrap-sass", "~> 3.4.1"
 gem "jquery-rails", "~> 4.6"
+
+# Legacy password records and the OSN veteran role.
+gem "bcrypt", "~> 3.1"
+gem "rolify", "~> 6.0"

@@ -1,0 +1,84 @@
+# frozen_string_literal: true
+
+class UsersController < ApplicationController
+  include UserPasswordController
+
+  GUEST_ACTIONS = %i[new check_unique create process_forgot_password reset_password process_reset_password verify].freeze
+  skip_before_action :require_login, only: GUEST_ACTIONS
+  before_action :load_owner, except: GUEST_ACTIONS + [:maintenance]
+  rate_limit to: 60, within: 1.minute, only: :check_unique, name: 'availability'
+  rate_limit to: 15, within: 1.minute, only: %i[create process_forgot_password], name: 'delivery'
+
+  def new
+    redirect_to current_user ? root_path : sign_users_path(anchor: 'register')
+  end
+
+  def create
+    @user = User.new(user_params)
+    if local_registration? && @user.save
+      @user.send_verify_email
+      redirect_to sign_users_path(anchor: 'login'), notice: 'Registrasi berhasil! Sekarang, lakukan verifikasi dengan membuka link yang telah kami berikan di email Anda.'
+    else
+      registration_failed
+    end
+  rescue ActiveRecord::RecordNotUnique
+    registration_failed
+  end
+
+  def show; end
+  def edit; end
+
+  def update
+    if @user.update(user_edit_noncredentials_params)
+      redirect_to user_path(@user), notice: 'User berhasil diupdate!'
+    else
+      flash.now[:alert] = 'Terdapat kesalahan!'
+      render :edit, status: 422
+    end
+  end
+
+  def referrer_update
+    referrer = Referrer.find_by(id: params.require(:user).permit(:referrer_id)[:referrer_id])
+    return head :bad_request unless referrer
+
+    @user.update!(referrer: referrer)
+    redirect_to user_path(@user), notice: 'Terima kasih sudah mengisi!'
+  end
+
+  def check_unique
+    if params[:username].is_a?(String) && params[:username].present?
+      render json: !User.exists?(username: params[:username].downcase)
+    elsif params[:email].is_a?(String) && params[:email].present?
+      render json: !User.exists?(email: params[:email])
+    else
+      render json: false, status: :bad_request
+    end
+  end
+
+  private
+
+  def load_owner
+    @user = current_user
+    head :not_found unless [@user.id.to_s, @user.to_param].include?(params[:id])
+  end
+
+  # Local stand-in only. Production registration stays unrouted pending reCAPTCHA.
+  def local_registration?
+    (Rails.env.development? || Rails.env.test?) && params[:recaptcha] == 'local'
+  end
+
+  def registration_failed
+    flash.now[:alert] = 'Terdapat kesalahan dalam registrasi. Periksa kembali data Anda.'
+    render 'welcome/sign', status: 422
+  end
+
+  def user_params
+    params.require(:user).permit(:username, :email, :password, :password_confirmation,
+                                 :fullname, :province_id, :status_id, :color_id, :school,
+                                 :referrer_id, :terms_of_service, :osn)
+  end
+
+  def user_edit_noncredentials_params
+    params.require(:user).permit(:timezone, :fullname, :province_id, :status_id, :color_id, :school)
+  end
+end

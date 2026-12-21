@@ -47,6 +47,15 @@ module ApplicationHelper
                 class: (%w[latex text-justify] + classes)
   end
 
+  # Helper to display classes according to the user's state.
+  def row_classes(user, starting_classes = [])
+    starting_classes.tap do |sc|
+      sc.push('disabled') unless user.enabled?
+      sc.push('veteran') if user.has_cached_role? :veteran
+      sc.push('current') if user.id == current_user&.id
+    end
+  end
+
   # Split text, while leaving delimiters intact.
   private def latex_split(text, delimiters)
     regex_string = '(' + delimiters.map { |i| Regexp.escape(i) }.join('|') + ')'
