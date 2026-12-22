@@ -24,6 +24,7 @@ class Contest < ActiveRecord::Base
   end
 
   has_many :feedback_questions
+  has_many :feedback_answers, through: :feedback_questions
   validate :result_released_when_contest_ended
   def result_released_when_contest_ended
     return unless result_released && (!end_time || !ended?)

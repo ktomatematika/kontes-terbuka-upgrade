@@ -37,12 +37,7 @@ class ContestsController < ApplicationController
 
   def summary
     admin
-    @scores = Array.new(@contest.max_score + 1, 0)
-    @contest.results.includes(user: :roles).each do |entry|
-      next if entry.user.global_role?(:veteran) || entry.total_mark.negative?
-
-      @scores[entry.total_mark] += 1
-    end
+    @scores = @contest.array_of_scores
     @count = @scores.sum
     redirect_to contest_path(@contest), notice: 'Tidak ada data' if @count.zero?
   end

@@ -15,6 +15,24 @@ class PublicationTest < ActionDispatch::IntegrationTest
     @entry.long_submissions.create!(long_problem: @problem, score: 5, feedback: 'Komentar pribadi')
   end
 
+  test 'legacy score columns, veteran exclusions and feedback completion' do
+    other = @contest.user_contests.create!(user: member('Second01'))
+    @user.add_role(:veteran)
+    assert_equal 5, @contest.results.find(@entry.id)["problem_no_#{@problem.id}"]
+    assert_nil @contest.results.find(other.id)["problem_no_#{@problem.id}"]
+    assert_equal [1, 0, 0, 0, 0, 0, 0, 0], @contest.array_of_scores
+    first, second = %w[First Second].map { |q| @contest.feedback_questions.create!(question: q) }
+    @entry.feedback_answers.create!(feedback_question: second, answer: 'B')
+    assert_equal [[nil, 'B']], @contest.feedback_answers_matrix
+    assert_empty @contest.full_feedback_user_contests
+    @entry.feedback_answers.create!(feedback_question: first, answer: 'A')
+    assert_equal [['A', 'B']], @contest.reload.feedback_answers_matrix
+    assert_equal [@entry.id], @contest.full_feedback_user_contests.eligible_score.map(&:id)
+    assert_equal [other.id], @contest.not_full_feedback_user_contests.ids
+    @contest.short_problems.create!(problem_no: 1, statement: 'Test', answer: '3')
+    assert_equal 8, @contest.max_score
+  end
+
   test 'ties use competition rank, cutoffs include equality, filtered ranks stay global' do
     [7, 7, 3, 0].each_with_index do |score, index|
       entry = @contest.user_contests.create!(user: member("Other0#{index}"))

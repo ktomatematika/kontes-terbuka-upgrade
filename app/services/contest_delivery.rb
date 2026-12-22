@@ -11,11 +11,12 @@ class ContestDelivery
     event = notification.event
     return if %w[results_released feedback_ending].include?(event) && !@contest.result_released?
 
+    remaining = @contest.not_full_feedback_user_contests.ids.to_set if event == 'feedback_ending'
     notification.user_notifications.includes(:user).find_each do |subscription|
       user = subscription.user
       entry = @contest.user_contests.find_by(user: user)
       next unless entry || %w[contest_starting contest_started].include?(event)
-      next if event == 'feedback_ending' && entry.full_feedback?
+      next if event == 'feedback_ending' && !remaining.include?(entry.id)
       next unless user.enabled? && user.verification.nil?
 
       template = MESSAGES.fetch('email_notifications').fetch(event)
@@ -32,9 +33,11 @@ class ContestDelivery
   end
 
   def certificates
-    @contest.results.includes(:user).each do |entry|
-      next if entry.certificate_sent? || entry.total_mark < UserContest::CUTOFF_CERTIFICATE
-      next unless entry.full_feedback? && entry.user.enabled? && entry.user.verification.nil?
+    return unless @contest.feedback_questions.exists?
+
+    @contest.full_feedback_user_contests.eligible_score.includes(:user).each do |entry|
+      next if entry.certificate_sent?
+      next unless entry.user.enabled? && entry.user.verification.nil?
 
       html = ApplicationController.render(template: 'contests/certificate', layout: false,
                                           locals: { entry: entry, contest: @contest })

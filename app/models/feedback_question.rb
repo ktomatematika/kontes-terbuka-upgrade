@@ -23,6 +23,7 @@ class FeedbackQuestion < ActiveRecord::Base
 
   # Associations
   belongs_to :contest
+  has_many :feedback_answers
 
 
   # Display methods

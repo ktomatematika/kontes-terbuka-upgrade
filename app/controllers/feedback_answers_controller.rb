@@ -32,12 +32,9 @@ class FeedbackAnswersController < ApplicationController
   end
 
   def index
-    questions = @contest.feedback_questions.order(:id).to_a
-    rows = @contest.user_contests.includes(:feedback_answers).filter_map do |entry|
-      answers = entry.feedback_answers.index_by(&:feedback_question_id)
-      questions.map { |q| answers[q.id]&.answer } if answers.any?
-    end
-    export('Feedback', [questions.map(&:question)] + rows.shuffle)
+    @feedback_questions = @contest.feedback_questions.order(:id)
+    @feedback_matrix = @contest.feedback_answers_matrix
+    export('Feedback', [@feedback_questions.map(&:question)] + @feedback_matrix.shuffle)
   end
 
   def certificates
