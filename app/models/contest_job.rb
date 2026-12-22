@@ -38,7 +38,7 @@ class ContestJob < ActiveRecord::Base
       if job && job.run_at <= Time.current
         payload = JSON.parse(job.handler)
         user.destroy_if_unverified if user && payload['action'] == 'expire_registration'
-        ContestTasks.new(contest).perform(payload) if contest
+        job.perform(contest, payload) if contest
         job.destroy!
       end
     end
@@ -56,5 +56,60 @@ class ContestJob < ActiveRecord::Base
     end
     Rails.logger.error("contest_job_failed id=#{candidate.id} error=#{error.class}")
     true
+  end
+
+  def perform(contest, payload)
+    case payload.fetch('action')
+    when 'notify'
+      notification = Notification.find(payload.fetch('notification'))
+      return if expired?(contest, notification.event)
+
+      emails = EmailNotifications.new(contest)
+      case notification.event
+      when 'contest_starting' then emails.contest_starting(notification.time_text, notification)
+      when 'contest_started' then emails.contest_started(notification)
+      when 'contest_ending' then emails.contest_ending(notification.time_text, notification)
+      when 'results_released' then emails.results_released(notification)
+      when 'feedback_ending' then emails.feedback_ending(notification.time_text, notification)
+      else raise ArgumentError, 'Unknown notification'
+      end
+    when 'finish'
+      finish(contest) if contest.ended?
+    when 'finalize'
+      return unless contest.feedback_closed? && contest.result_released?
+
+      ContestFileBackup.new.backup_submissions(contest)
+      contest.award_points
+      contest.check_veteran
+    when 'certificates'
+      contest.send_certificates if contest.feedback_closed? && contest.result_released?
+    when 'refresh'
+      return unless contest.result_released?
+
+      html = ApplicationController.render(template: 'contests/download_results', layout: false,
+                                          locals: { contest: contest })
+      contest.refresh_results_pdf(html)
+    when 'backup'
+      ContestFileBackup.new.backup_submissions(contest)
+    else
+      raise ArgumentError, 'Unknown local contest task'
+    end
+  end
+
+  private
+
+  def expired?(contest, event)
+    case event
+    when 'contest_starting' then contest.started?
+    when 'contest_started', 'contest_ending' then contest.ended?
+    when 'feedback_ending' then contest.feedback_closed?
+    else false
+    end
+  end
+
+  def finish(contest)
+    contest.purge_panitia
+    contest.send_most_answers
+    contest.check_submissions
   end
 end

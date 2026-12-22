@@ -145,7 +145,7 @@ class ContestJobsTest < ActionDispatch::IntegrationTest
 
   test 'contest notification opens the login return path then enrollment' do
     other = member('Visitor11')
-    ContestDelivery.new(@contest).notify(Notification.find_by!(event: 'contest_started'))
+    EmailNotifications.new(@contest).contest_started
     message = captures.find { |m| m['to'] == other.email }
     path = URI(message.fetch('text')[%r{http://[^\s]+}]).request_uri
     get path
@@ -173,7 +173,7 @@ class ContestJobsTest < ActionDispatch::IntegrationTest
     @contest.user_contests.create!(user: admin)
     path = @root.join('contest_files', 'problems', @contest.id.to_s, 'soal.pdf')
     FileUtils.mkdir_p(path.dirname)
-    FileUtils.cp(Rails.root.join('test/fixtures/files/a.pdf'), path)
+    FileUtils.cp(Rails.root.join('test/support/a.pdf'), path)
     travel_to @contest.end_time
     drain
     assert_empty ContestJob.local.where('attempts > 0').pluck(:last_error)

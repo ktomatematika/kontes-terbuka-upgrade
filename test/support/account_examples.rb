@@ -11,6 +11,6 @@ module AccountExamples
   end
 
   def latest_path
-    URI(AccountDelivery.deliveries.last.fetch(:link)).request_uri
+    URI(Mailgun.deliveries.last.fetch(:link)).request_uri
   end
 end

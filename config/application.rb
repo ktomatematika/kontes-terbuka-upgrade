@@ -12,6 +12,7 @@ Bundler.require(*Rails.groups)
 module KontesTerbuka
   class Application < Rails::Application
     config.load_defaults 8.1
+    config.autoload_lib(ignore: %w[tasks])
     config.x.ktom_storage = Rails.root.join('storage', Rails.env)
     config.active_record.schema_format = :sql
   end

@@ -5,7 +5,7 @@ class AccountsTest < ActionDispatch::IntegrationTest
   include AccountExamples
 
   setup do
-    AccountDelivery.deliveries.clear
+    Mailgun.deliveries.clear
     host! 'localhost'
   end
 
@@ -39,9 +39,9 @@ class AccountsTest < ActionDispatch::IntegrationTest
     refute user.enabled?
     assert_equal 0, user.tries
     assert_empty user.roles
-    assert_equal 1, AccountDelivery.deliveries.size
-    assert_equal user.email, AccountDelivery.deliveries.first[:to]
-    assert_includes AccountDelivery.deliveries.first[:text], '8 jam'
+    assert_equal 1, Mailgun.deliveries.size
+    assert_equal user.email, Mailgun.deliveries.first[:to]
+    assert_includes Mailgun.deliveries.first[:text], '8 jam'
     login(user)
     assert_nil cookies[:auth_token]
     path = latest_path
@@ -82,7 +82,7 @@ class AccountsTest < ActionDispatch::IntegrationTest
       assert_response 422
       assert_select 'input[type=password][value]', count: 0
     end
-    assert_empty AccountDelivery.deliveries
+    assert_empty Mailgun.deliveries
     [{ username: user.username.upcase }, { email: user.email }].each do |fields|
       post check_users_path, params: fields
       assert_equal 'false', response.body
@@ -96,13 +96,13 @@ class AccountsTest < ActionDispatch::IntegrationTest
     user.update!(tries: 8)
     login(user, password: 'incorrect')
     assert_equal 9, user.reload.tries
-    assert_empty AccountDelivery.deliveries
+    assert_empty Mailgun.deliveries
     login(user, password: 'incorrect')
     assert_equal 10, user.reload.tries
     first = latest_path
     login(user)
     assert_nil cookies[:auth_token]
-    assert_equal 1, AccountDelivery.deliveries.size
+    assert_equal 1, Mailgun.deliveries.size
     get verify_users_path(verification: user.verification)
     assert_redirected_to sign_users_path
     forgot(user)
@@ -131,7 +131,7 @@ class AccountsTest < ActionDispatch::IntegrationTest
       user = User.create!(registration)
       forgot(user)
       post forgot_users_path, params: { email: 'missing@example.invalid' }
-      assert_empty AccountDelivery.deliveries
+      assert_empty Mailgun.deliveries
       get reset_password_users_path(verification: user.verification)
       assert_redirected_to sign_users_path
       travel 8.hours

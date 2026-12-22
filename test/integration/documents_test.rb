@@ -15,7 +15,7 @@ class DocumentsTest < ActionDispatch::IntegrationTest
                                result_time: 1.hour.ago, feedback_time: 1.hour.from_now)
     @participant = member
     @entry = @participant.user_contests.create!(contest: @contest)
-    @pdf = Rails.root.join('test/fixtures/files/a.pdf')
+    @pdf = Rails.root.join('test/support/a.pdf')
     login(@admin)
   end
 
@@ -62,7 +62,7 @@ class DocumentsTest < ActionDispatch::IntegrationTest
   test 'TeX fixture imports once and compile only retains problem counts' do
     2.times do |i|
       post read_problems_contest_path(@contest), params: {
-        problem_tex: upload(Rails.root.join('test/fixtures/files/a.tex')), answers: '5,3', compile_only: i.to_s }
+        problem_tex: upload(Rails.root.join('test/support/a.tex')), answers: '5,3', compile_only: i.to_s }
       assert_redirected_to admin_contest_path(@contest)
       assert_equal 14, @contest.short_problems.count
       assert_equal 4, @contest.long_problems.count

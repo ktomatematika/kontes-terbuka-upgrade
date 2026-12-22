@@ -28,7 +28,7 @@ module ContestJobSpecifics
     end.join("\n")
 
     User.joins(:roles).merge(Role.global.where(name: 'problem_admin')).where(enabled: true).each do |user|
-      ContestDelivery.new(self).capture(user, 'answers', { 'subject' => 'Jawaban Terbanyak', 'text' => '#{answers}' },
+      Mailgun.send_message(self, user, 'answers', { 'subject' => 'Jawaban Terbanyak', 'text' => '#{answers}' },
                                         { 'answers' => answers })
     end
   end
@@ -37,8 +37,8 @@ module ContestJobSpecifics
     long_submissions.joins(:submission_pages).distinct.find_each do |ls|
       next if ls.submission_pages.all? { |sp| sp.path.file? }
 
-      data = ContestDelivery::MESSAGES.dig('contest_job_specifics', 'check_submissions')
-      ContestDelivery.new(self).capture(ls.user_contest.user, "missing-#{ls.id}", data,
+      data = Social.contest_job_specifics.check_submissions
+      Mailgun.send_message(self, ls.user_contest.user, "missing-#{ls.id}", data,
                                         { 'ls.long_problem.problem_no' => ls.long_problem.problem_no,
                                           '(end_time + 1.day).to_indo' => (end_time + 1.day).to_indo })
     end
@@ -57,8 +57,8 @@ module ContestJobSpecifics
       next unless gold >= 3
 
       u.add_role :veteran
-      data = ContestDelivery::MESSAGES.dig('contest_job_specifics', 'check_veteran')
-      ContestDelivery.new(self).capture(u, 'veteran', data)
+      data = Social.contest_job_specifics.check_veteran
+      Mailgun.send_message(self, u, 'veteran', data)
     end
   end
 
@@ -68,7 +68,7 @@ module ContestJobSpecifics
     full_feedback_user_contests.eligible_score.includes(:user).each do |uc|
       next if uc.certificate_sent? || !uc.user.enabled? || uc.user.verification.present?
 
-      ContestDelivery.new(self).certificate(uc)
+      CertificateManager.new(uc).run
       uc.update!(certificate_sent: true)
     end
   end

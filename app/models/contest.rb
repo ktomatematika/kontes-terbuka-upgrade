@@ -48,7 +48,7 @@ class Contest < ActiveRecord::Base
 
   # Callbacks
   before_create do
-    self.rule = Rails.root.join('config/default_rules.md').read.chomp
+    self.rule = Social.default_rules
   end
 
   after_save :prepare_jobs

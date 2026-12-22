@@ -17,7 +17,7 @@ module UserPasswordVerification
   def send_verify_email
     return if enabled? || verification.blank? || verification_expired?
 
-    AccountDelivery.deliver(self, :send_verify_email, verification)
+    Mailgun.deliver(self, :send_verify_email, verification)
     ContestJob.schedule_expiry(self)
   end
 
@@ -65,7 +65,7 @@ module UserPasswordVerification
       verification, expires_in: RESET_TIME, purpose: :password_reset
     )
     ActiveRecord.after_all_transactions_commit do
-      AccountDelivery.deliver(self, :reset_password, link)
+      Mailgun.deliver(self, :reset_password, link)
     end
   end
 

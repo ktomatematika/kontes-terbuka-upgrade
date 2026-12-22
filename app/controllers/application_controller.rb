@@ -9,7 +9,7 @@ class ApplicationController < ActionController::Base
   before_action :set_color
   helper_method :current_user
 
-  rescue_from AccountDelivery::Failed do
+  rescue_from Mailgun::Failed do
     Ajat.error 'account_delivery_failed'
     redirect_to sign_users_path, alert: 'Pesan gagal dikirim. Hubungi panitia untuk mencoba lagi.'
   end
