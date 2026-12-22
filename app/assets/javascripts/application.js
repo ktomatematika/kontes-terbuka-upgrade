@@ -1,4 +1,6 @@
 //= require jquery3
+//= require bootstrap/transition
+//= require bootstrap/collapse
 //= require flowtype
 //= require katex.min
 //= require katex_render.min

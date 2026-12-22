@@ -29,7 +29,6 @@
 }
 
 #iklan-lomba {
-  cursor: pointer;
   padding-left: 2em;
   padding-right: 2em;
 }
@@ -42,19 +41,4 @@
 
 #home-container {
   overflow-wrap: anywhere;
-}
-
-@media (max-width: 767px) {
-  body[home-page] {
-    padding-top: 0;
-
-    .navbar-fixed-top { position: static; }
-    .navbar-form {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-around;
-      gap: 8px;
-    }
-  }
 }
