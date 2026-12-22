@@ -26,10 +26,13 @@
 #  fk_rails_...  (contest_id => contests.id) ON DELETE => cascade
 #
 class ShortProblem < ActiveRecord::Base
-  has_paper_trail
 
+  # KTOM REVIEW 3.5.1 | Edit problems in their contest
   include ProblemTimesValidation
+  validates :problem_no, uniqueness: { scope: :contest_id }
+  validates :statement, presence: true
 
+  validates :answer, presence: true
   # Associations
   belongs_to :contest
 

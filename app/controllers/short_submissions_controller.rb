@@ -1,21 +1,28 @@
 # frozen_string_literal: true
 
 class ShortSubmissionsController < ApplicationController
-  authorize_resource
+  # KTOM REVIEW 3.5.2 | Record short answers
+  rescue_from CanCan::AccessDenied do
+    head :forbidden
+  end
 
   def create_on_contest
-    uc = UserContest.find_by(user: current_user, contest: @contest)
+    @contest = Contest.find(params[:contest_id])
+    uc = UserContest.find_by!(user: current_user, contest: @contest)
+    uc.with_lock do
+      raise CanCan::AccessDenied unless uc.currently_in_contest?
 
-    short_submission_params.each do |prob_id, answer|
-      next if answer.blank?
+      # KTOM REVIEW 3.5.2
+      short_submission_params.each do |prob_id, answer|
+        next if answer.blank?
+        raise CanCan::AccessDenied unless answer.is_a?(String)
 
-      begin
-        ss = ShortSubmission.find_or_initialize_by(short_problem_id: prob_id,
+        problem = @contest.short_problems.find(prob_id)
+        ss = ShortSubmission.find_or_initialize_by(short_problem_id: problem.id,
                                                    user_contest: uc)
         authorize! :update, ss
-        ss.update(answer: answer)
-      rescue ActiveRecord::RecordNotUnique
-        retry
+        # KTOM REVIEW 3.5.2
+        ss.update!(answer: answer)
       end
     end
 

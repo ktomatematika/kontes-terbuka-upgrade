@@ -1,6 +1,11 @@
 # frozen_string_literal: true
 
 class TemporaryMarkingsController < ApplicationController
+  # KTOM REVIEW 3.5.4 | Save provisional marks
+  rescue_from CanCan::AccessDenied do
+    head :forbidden
+  end
+
   load_resource :long_problem
   before_action { authorize! :mark, @long_problem }
 
@@ -12,20 +17,30 @@ class TemporaryMarkingsController < ApplicationController
   end
 
   def modify_on_long_problem
-    params[:marking].each do |id, val|
-      mark = val[:mark]
-      tags = val[:tags]
+    # KTOM REVIEW 3.5.4
+    @long_problem.with_lock do
+      params.require(:marking).each do |id, val|
+        submission = @long_problem.long_submissions.find_by(id: id)
+        raise CanCan::AccessDenied unless submission
 
-      update_hash = { mark: LongSubmission.text_to_score(mark), tags: tags }
-      update_hash.delete(:mark) if mark.empty?
-      update_hash.delete(:tags) if tags.empty?
+        mark = val[:mark].to_s
+        tags = val[:tags].to_s
 
-      TemporaryMarking.find_or_initialize_by(long_submission_id: id,
-                                             user: current_user)
-                      .update(update_hash)
+        # KTOM REVIEW 3.5.4
+        update_hash = { mark: mark.present? ? LongSubmission.text_to_score(mark) : nil, tags: tags }
+        update_hash.delete(:mark) if mark.empty?
+        update_hash.delete(:tags) if tags.empty?
+
+        TemporaryMarking.find_or_initialize_by(long_submission_id: submission.id,
+                                               user: current_user)
+                        .update!(update_hash)
+      end
     end
     redirect_to long_problem_temporary_markings_path(
       long_problem_id: @long_problem.id
     ), notice: 'Nilai berhasil diupdate!'
+  # KTOM REVIEW 3.5.4
+  rescue ArgumentError, ActiveRecord::RecordInvalid
+    head :unprocessable_entity
   end
 end

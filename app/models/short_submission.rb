@@ -21,8 +21,8 @@
 #  fk_rails_...  (user_contest_id => user_contests.id) ON DELETE => cascade
 #
 class ShortSubmission < ActiveRecord::Base
-  has_paper_trail
 
+  # KTOM REVIEW 3.5.2 | Record short answers
   # Associations
   belongs_to :user_contest
   belongs_to :short_problem
