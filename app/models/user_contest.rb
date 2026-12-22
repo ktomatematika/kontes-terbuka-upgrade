@@ -23,9 +23,7 @@
 #
 class UserContest < ActiveRecord::Base
   include UserContestScope
-  using TimeParser
-  has_paper_trail
-
+  # KTOM REVIEW 3.4.2 | Enroll participants
   # Associations
   belongs_to :user
   belongs_to :contest
@@ -45,7 +43,8 @@ class UserContest < ActiveRecord::Base
   def set_timer
     return if contest.timer.nil?
 
-    self.end_time = Time.zone.now + contest.timer.parse_hhmmss
+    # KTOM REVIEW 3.4.2
+    self.end_time = Time.zone.now + contest.timer
   end
 
   # Other methods
@@ -57,9 +56,17 @@ class UserContest < ActiveRecord::Base
              Time.zone.now, Time.zone.now, Time.zone.now)
   })
 
+  # KTOM REVIEW 3.4.2
   def currently_in_contest?
     contest.currently_in_contest? &&
       (end_time.nil? || end_time >= Time.zone.now)
+  end
+
+  CUTOFF_CERTIFICATE = 1
+
+  def full_feedback?
+    ids = contest.feedback_questions.ids
+    ids.any? && feedback_answers.where(feedback_question_id: ids).count == ids.size
   end
 
   def contest_points

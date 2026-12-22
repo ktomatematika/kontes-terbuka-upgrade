@@ -3,6 +3,16 @@
 class ContestsController < ApplicationController
   load_resource
   authorize_resource except: :update
+  # KTOM REVIEW 3.4.1 | Maintain the contest lifecycle
+  rescue_from PrivateFiles::Invalid, ActiveRecord::RecordInvalid do
+    head :unprocessable_entity
+  end
+  rescue_from Errno::ENOENT, ActionController::MissingFile do
+    head :not_found
+  end
+  rescue_from CanCan::AccessDenied do
+    head :forbidden
+  end
 
   def admin
     grab_problems
@@ -19,7 +29,9 @@ class ContestsController < ApplicationController
       redirect_to contest_path(@contest), notice: "#{@contest} berhasil dibuat!"
     else
       Ajat.warn "contest_created_fail|#{@contest.errors.full_messages}"
-      render 'new', alert: 'Kontes gagal dibuat!'
+      # KTOM REVIEW 3.4.1
+      flash.now[:alert] = 'Kontes gagal dibuat!'
+      render 'new', status: :unprocessable_entity
     end
   end
 
@@ -31,7 +43,8 @@ class ContestsController < ApplicationController
       @short_problems = @short_problems.in_time
       @long_problems = @long_problems.in_time
       redirect_to new_contest_user_contest_path(@contest) if @user_contest.nil?
-    elsif can?(:preview, @contest) || @contest.result_released
+    # KTOM REVIEW 3.4.1
+    elsif @contest.ended? && (can?(:preview, @contest) || @contest.result_released)
       show_results
     end
 
@@ -39,7 +52,8 @@ class ContestsController < ApplicationController
   end
 
   def index
-    @contests = if current_user.has_role?(:admin)
+    # KTOM REVIEW 3.4.1
+    @contests = if can?(:create, Contest)
                   Contest.all
                 else
                   Contest.where('start_time < ?', Time.zone.now + 3.months)
@@ -59,7 +73,22 @@ class ContestsController < ApplicationController
   end
 
   def update
-    if @contest.update(contest_params)
+    # KTOM REVIEW 3.4.1
+    admin = can?(:update, @contest)
+    authorize! :update_marking_scheme, @contest unless admin
+    fields = params.require(:contest)
+    saved = @contest.with_lock do
+      if admin
+        next false unless @contest.update(contest_params.merge(fields.permit(:result_released)))
+
+        @contest.store_file(:problem_pdf, fields[:problem_pdf], %w[application/pdf]) if fields[:problem_pdf]
+      elsif fields.keys != ['marking_scheme']
+        raise CanCan::AccessDenied
+      end
+      @contest.store_file(:marking_scheme, fields[:marking_scheme], %w[application/pdf]) if fields[:marking_scheme]
+      true
+    end
+    if saved
       Ajat.info "contest_updated|id:#{@contest.id}"
       flash[:notice] = "#{@contest} berhasil diubah."
     else
@@ -77,28 +106,29 @@ class ContestsController < ApplicationController
   end
 
   def download_problem_pdf
-    send_file @contest.problem_pdf.path.to_s
-  rescue Errno::ENOENT, ActionController::MissingFile
-    redirect_to @contest, alert: 'File belum ada!'
+    # KTOM REVIEW 3.4.1
+    return head :not_found unless @contest.file_path(:problem_pdf)&.file?
+
+    send_file @contest.file_path(:problem_pdf).to_s, type: 'application/pdf'
   end
 
   def download_marking_scheme
-    send_file @contest.marking_scheme.path.to_s
-  rescue Errno::ENOENT, ActionController::MissingFile
-    redirect_to admin_contest_path(@contest), alert: 'File belum ada!'
+    # KTOM REVIEW 3.4.1
+    return head :not_found unless @contest.file_path(:marking_scheme)&.file?
+
+    send_file @contest.file_path(:marking_scheme).to_s, type: 'application/pdf'
   end
 
   def download_reports
-    @contest.compress_reports
-    send_file @contest.report_zip_location
-  rescue Errno::ENOENT, ActionController::MissingFile
-    redirect_to admin_contest_path(@contest), alert: 'File belum ada!'
+    # KTOM REVIEW 3.4.1
+    send_data @contest.compress_reports, filename: "laporan-#{@contest.id}.zip", type: 'application/zip'
   end
 
   def read_problems
-    t = TexReader.new(@contest, params[:answers].split(','),
+    t = TexReader.new(@contest, params[:answers].to_s.split(','),
                       params[:problem_tex])
-    params[:compile_only] ? t.compile_tex : t.run
+    # KTOM REVIEW 3.4.1
+    t.run(compile_only: params[:compile_only] == '1')
     redirect_to admin_contest_path(@contest), notice: 'TeX berhasil dibaca!'
   end
 
@@ -111,22 +141,24 @@ class ContestsController < ApplicationController
   end
 
   def download_results
-    send_file @contest.results_location, disposition: :inline,
-                                         filename: "Hasil #{@contest}.pdf"
-  rescue ActionController::MissingFile
-    @contest.refresh_results_pdf
-    retry
+    # KTOM REVIEW 3.4.1
+    send_data @contest.refresh_results_pdf, disposition: :inline,
+              filename: "Hasil #{@contest}.pdf", type: 'application/pdf'
   end
 
   def refresh
+    return head :conflict unless @contest.result_released?
+
     @contest.refresh
     redirect_to admin_contest_path(@contest), notice: 'Refreshed!'
   end
 
   def send_certificates
-    @contest.delay.send_certificates
-    redirect_to admin_contest_path(@contest),
-                notice: 'Sertifikat sedang dikirim!'
+    # KTOM REVIEW 3.4.1
+    return head :conflict unless @contest.result_released? && @contest.feedback_closed?
+
+    ContestJob.enqueue(@contest, 'certificates')
+    redirect_to admin_contest_path(@contest), notice: 'Sertifikat dijadwalkan.'
   end
 
   private def show_results
@@ -136,23 +168,17 @@ class ContestsController < ApplicationController
     @user_contest = @user_contests.find_by('user_contests.user_id' =>
                                            current_user.id)
 
+    # KTOM REVIEW 3.4.1
     # Keep medalists only
     @user_contests = @user_contests.includes(user: :province)
-                                   .where('marks.total_mark >= bronze_cutoff')
+                                   .where('user_contests.total_mark >= ?', @contest.bronze_cutoff)
   end
 
   private def contest_params
-    permit_array = if can? :update, @contest
-                     %i[name start_time end_time result_time
-                        feedback_time problem_pdf gold_cutoff
-                        silver_cutoff bronze_cutoff result_released
-                        marking_scheme book_promo timer rule]
-                   elsif can? :update_marking_scheme, @contest
-                     :marking_scheme
-                   else
-                     raise CanCan::AccessDenied.new('Cannot update',
-                                                    :update, @contest)
-                   end
+    # KTOM REVIEW 3.4.1
+    permit_array = %i[name start_time end_time result_time
+                      feedback_time gold_cutoff silver_cutoff
+                      bronze_cutoff book_promo timer rule]
     params.require(:contest).permit(permit_array)
   end
 
