@@ -34,4 +34,23 @@ class InterfaceTest < ActionDispatch::IntegrationTest
       assert_select 'input[name=_method][value=delete]'
     end
   end
+
+  test 'dashboard links and owner actions preserve their destinations' do
+    user = member
+    post login_users_path, params: { username: user.username, password: 'test-password' }
+    get home_path
+    assert_select '#info-kontes h2', 'Baru?'
+    assert_select '#info-kontes a[href=?]', faq_path
+    assert_select '#info-kontes a[href=?] img', book_path
+    assert_select '#prev-contests a[href=?]', contests_path
+    assert_select '#fb-box a[href^="https://www.facebook.com/"]'
+    assert_select 'iframe, script[src^="http"]', count: 0
+    get user_path(user)
+    assert_select '#profile a[href=?]', user_user_notifications_path(user), text: 'Edit Notifikasi'
+    assert_select '#profile img.point-image'
+    get edit_user_path(user)
+    assert_select 'a[href=?]', change_password_user_path(user), text: 'Ganti Password'
+    get user_path(member('Peer115'))
+    assert_select '#profile img.point-image, #profile a[href*="user-notifications"]', count: 0
+  end
 end

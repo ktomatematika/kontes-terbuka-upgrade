@@ -3,33 +3,32 @@
   .row
     .col-sm-5#profile
       = render 'show_user_info'
-    - if can?(:create, AboutUser.new(user_id: @user.id))
-      .col-sm-7
+      - if can?(:create, AboutUser.new(user_id: @user.id))
         - if @user.about_user
           = image_tag image_user_about_user_path(@user), width: 150, alt: @user.about_user.name
           %p= @user.about_user.description
           = button_to 'Hapus', user_about_user_path(@user), method: :delete
         = link_to 'Profil panitia', edit_user_about_user_path(@user)
-  #history
-    %h2 Riwayat Kontes
-    = paginate @user_contests, 'page_history'
-    .table-responsive
-      %table.table.table-hover#contest-history
-        %thead
-          %tr
-            %th Kontes
-            - if can?(:show_full, @user)
-              %th Nilai
-            %th Penghargaan
-        %tbody
-          - @user_contests.each do |entry|
-            %tr{ class: entry.award.downcase }
-              %td= link_to entry.contest.name, contest_path(entry.contest)
-              - if can?(:show_full, @user)
-                %td= "#{entry.total_mark}/#{entry.contest.max_score}"
-              %td= entry.award
-  - if can?(:show_full, @user)
-    %h2= "Poin: #{@user.point}"
-    = render 'show_transactions'
+    .col-sm-7
+      #history
+        %h2 Riwayat Kontes
+        = paginate @user_contests, 'page_history'
+        .table-responsive
+          %table.table.table-hover#contest-history
+            %thead
+              %tr
+                %th Kontes
+                - if can?(:show_full, @user)
+                  %th Nilai
+                %th Penghargaan
+            %tbody
+              - @user_contests.each do |entry|
+                %tr{ class: entry.award.downcase }
+                  %td= link_to entry.contest.name, contest_path(entry.contest)
+                  - if can?(:show_full, @user)
+                    %td= "#{entry.total_mark}/#{entry.contest.max_score}"
+                  %td= entry.award
+      - if can?(:show_full, @user)
+        = render 'show_transactions'
   - if can?(:destroy, @user) && @user != current_user && !@user.global_role?(:admin) && !@user.user_contests.exists? && !@user.point_transactions.exists?
     = button_to 'Hapus akun', user_path(@user), method: :delete, data: { confirm: 'Hapus akun?' }

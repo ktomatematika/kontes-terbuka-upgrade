@@ -35,3 +35,6 @@
             - User.time_zone_set.each do |tz|
               %option{ value: tz, selected: (tz == @user.timezone) }= tz
         = f.submit 'Ganti', class: 'btn'
+
+  - if can? :change_password, @user
+    = link_to 'Ganti Password', change_password_user_path(@user), class: 'btn'

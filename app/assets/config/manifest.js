@@ -9,3 +9,4 @@
 //= link application.js
 //= link favicon/manifest.json
 //= link favicon/browserconfig.xml
+//= link point.svg
