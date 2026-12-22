@@ -1,6 +1,14 @@
 # frozen_string_literal: true
 
+require 'csv'
+
 module ApplicationHelper
+  def csv_line(row)
+    CSV.generate_line(row.map do |v|
+      v.is_a?(String) && v.match?(/\A[[:space:]]*[=+@-]/) ? "'#{v}" : v
+    end).chomp
+  end
+
   # Helper to create rows of data.
   # Returns: <tr tr_options>data.map{ |d| <tag tag_options>data</tag> }</tr>
   def create_data_row(data_array, tag, tag_options = nil, tr_options = nil)

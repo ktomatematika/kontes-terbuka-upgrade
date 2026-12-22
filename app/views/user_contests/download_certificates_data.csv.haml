@@ -1,0 +1,4 @@
+!= csv_line(['Total pertanyaan feedback', @contest.feedback_questions.count])
+!= csv_line(['Username', 'Skor', 'Pertanyaan feedback terjawab', 'Sertifikat sudah terkirim?'])
+- @user_contests.each do |uc|
+  != csv_line([uc.user.username, uc.total_mark, uc.feedback_answers.size, uc.certificate_sent])

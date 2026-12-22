@@ -1,9 +1,6 @@
 # frozen_string_literal: true
 
 class ContestsController < ApplicationController
-  before_action only: %i[clear_short clear_long] do
-    @contest = Contest.find(params[:contest_id])
-  end
   load_resource
   authorize_resource except: :update
   rescue_from PrivateFiles::Invalid, ActiveRecord::RecordInvalid do
@@ -152,24 +149,6 @@ class ContestsController < ApplicationController
 
     ContestJob.enqueue(@contest, 'certificates')
     redirect_to admin_contest_path(@contest), notice: 'Sertifikat dijadwalkan.'
-  end
-
-  def clear_short
-    clear_problems(@contest.short_problems)
-  end
-
-  def clear_long
-    clear_problems(@contest.long_problems)
-  end
-
-  private def clear_problems(problems)
-    @contest.with_lock do
-      return head :conflict if @contest.started? || @contest.user_contests.exists?
-
-      problems.destroy_all
-    end
-    Ajat.info "problems_removed|contest:#{@contest.id}|actor:#{current_user.id}|kind:#{action_name}"
-    redirect_to admin_contest_path(@contest)
   end
 
   private def show_results

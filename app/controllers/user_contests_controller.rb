@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class UserContestsController < ApplicationController
-  before_action do
+  before_action only: %i[new create] do
     @contest = Contest.find(params[:contest_id])
     @user_contest = UserContest.find_or_initialize_by(contest: @contest, user: current_user)
     authorize! action_name.to_sym, @user_contest
@@ -17,5 +17,12 @@ class UserContestsController < ApplicationController
   def create
     UserContest.find_or_create_by!(user: current_user, contest: @contest)
     redirect_to contest_path(@contest)
+  end
+
+  def download_certificates_data
+    @contest = Contest.find(params[:contest_id])
+    authorize! :admin, @contest
+    @user_contests = @contest.results.includes(:user, :feedback_answers)
+    export_csv('Sertifikat')
   end
 end

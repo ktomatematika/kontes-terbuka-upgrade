@@ -23,9 +23,9 @@ Rails.application.routes.draw do
       end
       get 'feedback-answers', to: 'feedback_answers#download_on_contest', as: :feedback_answers
       post 'feedback-answers', to: 'feedback_answers#create_on_contest'
-      get 'user-contests/download-certificates-data', to: 'feedback_answers#certificates', as: :certificate_data
-      delete 'short-problems', to: 'contests#clear_short', as: :clear_short
-      delete 'long-problems', to: 'contests#clear_long', as: :clear_long
+      get 'user-contests/download-certificates-data', to: 'user_contests#download_certificates_data', as: :certificate_data
+      delete 'short-problems', to: 'short_problems#destroy_on_contest', as: :clear_short
+      delete 'long-problems', to: 'long_problems#destroy_on_contest', as: :clear_long
       get 'marker', to: 'roles#assign_markers', on: :member
       resources :short_problems, path: 'short-problems', shallow: true, only: %i[create edit update destroy]
       post 'short-submissions', to: 'short_submissions#create_on_contest', as: :short_submissions

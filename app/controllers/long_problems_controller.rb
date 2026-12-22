@@ -1,14 +1,14 @@
 # frozen_string_literal: true
 
 class LongProblemsController < ApplicationController
-  load_resource
-  authorize_resource
+  load_resource except: :destroy_on_contest
+  authorize_resource except: :destroy_on_contest
 
   rescue_from CanCan::AccessDenied do
     head :forbidden
   end
 
-  before_action :load_contest, except: :create
+  before_action :load_contest, except: %i[create destroy_on_contest]
 
   def create
     @contest = Contest.find(params[:contest_id])
@@ -58,6 +58,18 @@ class LongProblemsController < ApplicationController
     redirect_to long_problem_long_submissions_path(@long_problem), notice: 'Laporan telah diupload!'
   rescue PrivateFiles::Invalid
     head :unprocessable_entity
+  end
+
+  def destroy_on_contest
+    @contest = Contest.find(params[:contest_id])
+    authorize! :clear_long, @contest
+    @contest.with_lock do
+      return head :conflict if @contest.started? || @contest.user_contests.exists?
+
+      @contest.long_problems.destroy_all
+    end
+    Ajat.info "problems_removed|contest:#{@contest.id}|actor:#{current_user.id}|kind:clear_long"
+    redirect_to admin_contest_path(@contest), notice: 'Bagian B hancur!'
   end
 
   private def long_problem_params

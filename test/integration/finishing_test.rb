@@ -75,8 +75,10 @@ class FinishingTest < ActionDispatch::IntegrationTest
     get contest_feedback_answers_path(@contest, format: :csv)
     assert_includes response.body, "'=1+2"
     assert_not_includes response.body, @user.username
+    assert_equal [["Bagaimana?"], ["'=1+2"]], CSV.parse(response.body)
     get contest_certificate_data_path(@contest, format: :csv)
     assert_includes response.body, @user.username
+    assert_equal @user.username, CSV.parse(response.body).fetch(2).first
     get summary_contest_path(@contest)
     assert_response :success
     2.times { @contest.award_points }
@@ -127,6 +129,17 @@ class FinishingTest < ActionDispatch::IntegrationTest
     assert_response :forbidden
   end
 
+  test 'participants cannot download certificate data or clear problems' do
+    login(@user)
+    get contest_certificate_data_path(@contest, format: :csv)
+    assert_response :forbidden
+    delete contest_clear_long_path(@contest)
+    assert_response :forbidden
+    delete contest_clear_short_path(@contest)
+    assert_response :forbidden
+    assert @contest.long_problems.exists?(@problem.id)
+  end
+
   test 'copy and remove questions and protect active problems' do
     organizer
     other = @contest.dup
@@ -141,6 +154,9 @@ class FinishingTest < ActionDispatch::IntegrationTest
     other.long_problems.create!(problem_no: 1, statement: 'Question')
     delete contest_clear_long_path(other)
     assert_empty other.long_problems.reload
+    other.short_problems.create!(problem_no: 1, statement: 'Question', answer: '5')
+    delete contest_clear_short_path(other)
+    assert_empty other.short_problems.reload
   end
 
   test 'history shares awards only after publication and limits scores to authorized viewers' do

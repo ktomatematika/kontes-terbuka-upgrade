@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class ShortProblemsController < ApplicationController
-  load_and_authorize_resource
+  load_and_authorize_resource except: :destroy_on_contest
 
   rescue_from ActiveRecord::RecordInvalid do |error|
     redirect_to admin_contest_path(@contest), alert: error.record.errors.full_messages.join(', ')
@@ -11,7 +11,7 @@ class ShortProblemsController < ApplicationController
     head :forbidden
   end
 
-  before_action :load_contest, except: :create
+  before_action :load_contest, except: %i[create destroy_on_contest]
 
   def create
     @contest = Contest.find(params[:contest_id])
@@ -35,6 +35,18 @@ class ShortProblemsController < ApplicationController
     Ajat.info "short_prob_destroyed|contest:#{params[:contest_id]}|" \
     "id:#{params[:id]}"
     redirect_to admin_contest_path(@contest), notice: 'Short Problem hancur!'
+  end
+
+  def destroy_on_contest
+    @contest = Contest.find(params[:contest_id])
+    authorize! :clear_short, @contest
+    @contest.with_lock do
+      return head :conflict if @contest.started? || @contest.user_contests.exists?
+
+      @contest.short_problems.destroy_all
+    end
+    Ajat.info "problems_removed|contest:#{@contest.id}|actor:#{current_user.id}|kind:clear_short"
+    redirect_to admin_contest_path(@contest), notice: 'Bagian A hancur!'
   end
 
   private def short_problem_params

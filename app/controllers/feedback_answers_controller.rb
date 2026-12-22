@@ -1,11 +1,9 @@
 # frozen_string_literal: true
 
-require 'csv'
-
 class FeedbackAnswersController < ApplicationController
   before_action :load_contest
   before_action :require_participant, only: %i[new_on_contest create_on_contest]
-  before_action :require_organizer, only: %i[download_on_contest certificates]
+  before_action :require_organizer, only: :download_on_contest
 
   def new_on_contest
     @feedback_questions = @contest.feedback_questions.order(:id)
@@ -36,16 +34,8 @@ class FeedbackAnswersController < ApplicationController
 
   def download_on_contest
     @feedback_questions = @contest.feedback_questions.order(:id)
-    @feedback_matrix = @contest.feedback_answers_matrix
-    export('Feedback', [@feedback_questions.map(&:question)] + @feedback_matrix.shuffle)
-  end
-
-  def certificates
-    rows = @contest.results.includes(:user, :feedback_answers).map do |entry|
-      [entry.user.username, entry.total_mark, entry.feedback_answers.size, entry.certificate_sent]
-    end
-    export('Sertifikat', [['Total pertanyaan feedback', @contest.feedback_questions.count],
-                          ['Username', 'Skor', 'Pertanyaan feedback terjawab', 'Sertifikat sudah terkirim?']] + rows)
+    @feedback_matrix = @contest.feedback_answers_matrix.shuffle
+    export_csv('Feedback')
   end
 
   private def feedback_params
@@ -67,15 +57,5 @@ class FeedbackAnswersController < ApplicationController
 
   def require_organizer
     head :forbidden unless can?(:admin, @contest)
-  end
-
-  def export(name, rows)
-    data = CSV.generate do |csv|
-      rows.each do |row|
-        csv << row.map { |v| v.is_a?(String) && v.match?(/\A[[:space:]]*[=+@-]/) ? "'#{v}" : v }
-      end
-    end
-    Ajat.info "export|type:#{name}|contest_id:#{@contest.id}|user_id:#{current_user.id}"
-    send_data data, filename: "#{name} #{@contest}.csv", type: 'text/csv'
   end
 end

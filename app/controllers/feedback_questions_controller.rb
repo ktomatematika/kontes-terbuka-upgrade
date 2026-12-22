@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 class FeedbackQuestionsController < ApplicationController
-  around_action :lock_contest
+  around_action :load_contest
   before_action :require_editable
   before_action :load_question, only: %i[edit update destroy]
   rescue_from CanCan::AccessDenied do
@@ -54,19 +54,17 @@ class FeedbackQuestionsController < ApplicationController
     params.require(:feedback_question).permit(:question)
   end
 
-  private
-
-  def lock_contest
+  private def load_contest
     @contest = Contest.find(params[:contest_id])
     authorize! :update, @contest
     @contest.with_lock { yield }
   end
 
-  def require_editable
+  private def require_editable
     head :conflict if @contest.feedback_locked?
   end
 
-  def load_question
+  private def load_question
     @feedback_question = @contest.feedback_questions.find(params[:id])
   end
 end

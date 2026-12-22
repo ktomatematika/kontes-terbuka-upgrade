@@ -1,7 +1,10 @@
 # frozen_string_literal: true
 
 class LongSubmissionsController < ApplicationController
-  include Grading
+  rescue_from CanCan::AccessDenied do
+    head :forbidden
+  end
+
   before_action only: %i[mark submit_mark] do
     @long_problem = LongProblem.find(params[:long_problem_id])
     authorize! :mark, @long_problem
@@ -62,19 +65,25 @@ class LongSubmissionsController < ApplicationController
   end
 
   def submit_mark
-    grade_batch do |submission, val|
-      feedback = "#{val[:comment]} #{val[:suggestion]}".strip
-      score = LongSubmission.text_to_score(val[:score]) if val[:score].present?
+    @long_problem.with_lock do
+      params.require(:marking).each do |id, val|
+        submission = @long_problem.long_submissions.find_by(id: id)
+        raise CanCan::AccessDenied unless submission
 
-      update_hash = { score: score, feedback: feedback }
-      update_hash.delete(:score) if val[:score].blank?
-      update_hash.delete(:feedback) if feedback.empty?
+        feedback = "#{val[:comment]} #{val[:suggestion]}".strip
+        score = LongSubmission.text_to_score(val[:score]) if val[:score].present?
 
-      submission.update!(update_hash)
+        update_hash = { score: score, feedback: feedback }
+        update_hash.delete(:score) if val[:score].blank?
+        update_hash.delete(:feedback) if feedback.empty?
+
+        submission.update!(update_hash)
+      end
     end
-    return if performed?
     redirect_to long_problem_long_submissions_path(@long_problem),
                 notice: 'Nilai berhasil diupdate!'
+  rescue ArgumentError, ActiveRecord::RecordInvalid
+    head :unprocessable_entity
   end
 
   def new
