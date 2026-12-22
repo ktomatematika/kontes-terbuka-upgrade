@@ -1,0 +1,20 @@
+#!/bin/bash
+# KTOM REVIEW 2.5.2 | Compile problem documents
+set -eu
+source "${KTOM_TOOLS:-$HOME/codex-ws}/tex-10/env.sh"
+export TEXFONTMAPS="$TEXFORMATS:$TEXMFDIST/fonts/map//"
+export MKTEXPK=0 MKTEXTFM=0 MKTEXFMT=0
+ulimit -t 20
+ulimit -f 32768
+ulimit -v 393216
+# compile 3 times to get references in pdflatex right
+for pass in 1 2 3; do
+  /usr/bin/setpriv --no-new-privs --landlock-access fs \
+    --landlock-rule "path-beneath:read-file,read-dir:$root" \
+    --landlock-rule "path-beneath:read-file,read-dir:/usr/lib" \
+    --landlock-rule "path-beneath:read-file:/dev/null" \
+    --landlock-rule "path-beneath:execute:$root/usr/bin/pdftex" \
+    --landlock-rule "path-beneath:execute:$(readlink -f /lib64/ld-linux-x86-64.so.2)" \
+    --landlock-rule "path-beneath:read-file,read-dir,write-file,make-reg,truncate,remove-file:$PWD" \
+    "$root/usr/bin/pdftex" -fmt=pdflatex -progname=pdflatex -no-shell-escape -interaction=nonstopmode -halt-on-error soal.tex
+done

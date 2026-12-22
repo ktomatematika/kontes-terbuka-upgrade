@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# KTOM REVIEW 2.5.2 | Compile problem documents
+# Local Ubuntu extraction only. Leave a working runtime untouched.
+set -euo pipefail
+base="${KTOM_TOOLS:-$HOME/codex-ws}/tex-10"
+mkdir -p "$base/debs"
+cd "$base"
+[[ ! -e runtime ]] || { echo 'Existing tex-10 runtime found'; exit 1; }
+(cd debs && apt-get download texlive-base texlive-binaries texlive-latex-base texlive-latex-recommended libkpathsea6 libptexenc1 libpaper2 tex-common fonts-lmodern)
+for pkg in debs/*.deb; do dpkg-deb -x "$pkg" runtime; done
+cat >env.sh <<'ENV'
+root=$(cd "$(dirname "${BASH_SOURCE[0]}")/runtime" && pwd)
+export LD_LIBRARY_PATH="$root/usr/lib/x86_64-linux-gnu"
+export TEXMFDIST="$root/usr/share/texlive/texmf-dist"
+export TEXMFCNF="$TEXMFDIST/web2c"
+export TEXMF="$TEXMFDIST"
+export TEXFORMATS="$root/formats"
+export openin_any=p openout_any=p shell_escape=f
+ENV
+source env.sh
+mkdir -p "$TEXFORMATS"
+cd "$TEXFORMATS"
+cat "$TEXMFDIST"/fonts/map/dvips/amsfonts/*.map > pdftex.map
+"$root/usr/bin/pdftex" -ini -etex -progname=pdflatex -jobname=pdflatex -no-shell-escape -interaction=nonstopmode -halt-on-error pdflatex.ini

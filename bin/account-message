@@ -1,0 +1,16 @@
+#!/usr/bin/env ruby
+# KTOM REVIEW 2.5.1 | Inspect local jobs and accounts
+# Read only the selected synthetic account's latest development message over SSH.
+email = ARGV.fetch(0, '')
+abort 'Usage: bin/account-message name@example.invalid' unless email.match?(/\A[^@\s]+@example\.invalid\z/i)
+outbox = File.expand_path('../tmp/account-outbox', __dir__)
+Dir.glob(File.join(outbox, '*.txt')).sort.reverse_each do |path|
+  next if File.symlink?(path)
+  File.open(path) do |file|
+    next unless file.gets&.chomp == email
+
+    puts file.read
+    exit
+  end
+end
+abort 'No development message found for this address.'
