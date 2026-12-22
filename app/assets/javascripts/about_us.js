@@ -1,4 +1,5 @@
-$(document).on('turbolinks:load', function() {
+// KTOM REVIEW 4.2.3 | Show public information
+$(function() {
   function reset_descriptions() {
     $('.about-us-description').slideUp('fast');
     $('.active-about-us').removeClass('active-about-us');
@@ -11,10 +12,10 @@ $(document).on('turbolinks:load', function() {
     reset_descriptions();
     if (!deactivate) {
       me.addClass('active-about-us');
+      // KTOM REVIEW 4.2.3
       me.nextAll('.visible-' + window_type() + ':first')
         .nextAll('.about-us-description:first')
         .text(me.data('description')).slideDown('fast');
-      ga('send', 'event', 'about-us', 'view', $(this).data('name'));
     }
   });
 });

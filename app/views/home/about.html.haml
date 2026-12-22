@@ -1,9 +1,11 @@
+-# KTOM REVIEW 4.2.3 | Show public information
+- content_for :page_attributes do
+  info-page
 - if current_user.nil?
   - content_for :page_attributes do
     nav-logo-only
 
-= content_tag 'div', '', id: 'about-us-pics', data: @photo_dictionary
-
+-# KTOM REVIEW 4.2.3
 .container
   %h1 Tentang Kami
   %p

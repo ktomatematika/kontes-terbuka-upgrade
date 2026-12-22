@@ -1,12 +1,7 @@
 - content_for :page_attributes do
   no-nav
 
-= content_tag 'div', '', id: 'welcome-contest-data',
-  data: { name: @next_contest&.name,
-  start_time: @next_contest&.start_time,
-  end_time: @next_contest&.end_time,
-  currently_in_contest: @next_contest&.currently_in_contest? }
-
+-# KTOM REVIEW 4.2.1 | Render the welcome page
 %header.teaser
   .welcome-logo
     = image_tag 'logo.png', alt: 'Logo KTOM'
@@ -20,8 +15,12 @@
       class: 'btn btn-lg text-uppercase'
     = link_to 'Masuk', login_users_path, role: 'button',
       class: 'btn btn-lg text-uppercase'
-    %h4#welcome-next-contest
-    %h4 NOTICE: bagi yang mengalami masalah verifikasi email, silakan <a href="contact">hubungi kami</a>.
+    -# KTOM REVIEW 4.2.1
+    - if @next_contest
+      %h4#welcome-next-contest{ data: { start: @next_contest.start_time.iso8601, end: @next_contest.end_time.iso8601 } }
+        Kontes berikutnya: #{@next_contest.name}
+        %span= @next_contest.started? ? '(KONTES SUDAH DIMULAI!)' : "(#{@next_contest.start_time.to_indo}–#{@next_contest.end_time.to_indo})"
+    %h4 NOTICE: bagi yang mengalami masalah verifikasi email, silakan <a href="/contact">hubungi kami</a>.
 
 %section.main-section#features
   .container-fluid

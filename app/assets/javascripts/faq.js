@@ -1,4 +1,6 @@
-$(document).on('turbolinks:load', function() {
+// KTOM REVIEW 4.2.2 | Display FAQ entries
+$(function() {
+  if (!$('#faq-entries').length) return;
   for (var i = 0; i < faq_data.length; i++) {
     var data = faq_data[i];
     $('#faq-entries').append(

@@ -2,13 +2,14 @@
 var categories = ['Tentang Kontes', 'Teknis Lomba', 'Hal-hal Lainnya'];
 var faq_data = [
   {
+    // KTOM REVIEW 4.2.2 | Display FAQ entries
     question: 'KTOM itu apa ya?',
-    answer: 'KTOM, singkatan dari Kontes Terbuka Olimpiade Matematika, adalah sebuah inisiatif dari Tim Olimpiade Matematika Indonesia untuk menyediakan sarana latihan olimpiade matematika untuk semua. Cek <a href="about">link ini</a> kalau mau tau lebih lanjut!',
+    answer: 'KTOM, singkatan dari Kontes Terbuka Olimpiade Matematika, adalah sebuah inisiatif dari Tim Olimpiade Matematika Indonesia untuk menyediakan sarana latihan olimpiade matematika untuk semua. Cek <a href="/about">link ini</a> kalau mau tau lebih lanjut!',
     category: 0,
   },
   {
     question: 'Panitia KTOM siapa aja kak?',
-    answer: 'Kami adalah tim yang cukup besar yang saling bekerja bahu-membahu, baik dalam pembuatan soal, koreksi, pembuatan buku, sosial media, dan banyak lainnya. Banyak dari tim kami pernah memenangkan medali OSN, dan bahkan beberapa pernah mendapatkan medali di International Mathematical Olympiad (IMO), olimpiade matematika paling prestisius di dunia. Kami berdedikasi membuat inisiatif ini agar semua orang di Indonesia juga bisa merasakan serunya olimpiade matematika. Mau tahu lebih lanjut tentang tim kami? Cek <a href="about">ini!</a>',
+    answer: 'Kami adalah tim yang cukup besar yang saling bekerja bahu-membahu, baik dalam pembuatan soal, koreksi, pembuatan buku, sosial media, dan banyak lainnya. Banyak dari tim kami pernah memenangkan medali OSN, dan bahkan beberapa pernah mendapatkan medali di International Mathematical Olympiad (IMO), olimpiade matematika paling prestisius di dunia. Kami berdedikasi membuat inisiatif ini agar semua orang di Indonesia juga bisa merasakan serunya olimpiade matematika. Mau tahu lebih lanjut tentang tim kami? Cek <a href="/about">ini!</a>',
     category: 0,
   },
   {
@@ -52,13 +53,14 @@ var faq_data = [
     category: 1,
   },
   {
+    // KTOM REVIEW 4.2.2
     question: 'Kak, aku tidak bisa daftar nih...',
-    answer: 'Pertama, coba ganti browser kamu. Coba juga daftar dengan komputer (bukan handphone). Jika email verifikasinya tidak sampai, coba cek folder spam. Kalau masih bermasalah, <a href="contact">kontak kami.</a>',
+    answer: 'Pertama, coba ganti browser kamu. Coba juga daftar dengan komputer (bukan handphone). Jika email verifikasinya tidak sampai, coba cek folder spam. Kalau masih bermasalah, <a href="/contact">kontak kami.</a>',
     category: 1,
   },
   {
     question: 'Cara belajarnya bagaimana kak?',
-    answer: 'Ada banyak kok sarananya! Untuk soal-soal kontes sebelumnya, Anda bisa cek di halaman utama kami. Anda bisa mulai berlatih dari sumber itu! Kami juga memiliki official account LINE yang memberikan kuis matematika mingguan! Selain itu, kami juga memiliki buku kumpulan soal dan solusi KTO Matematika yang bisa dicek <a href="book">di sini.</a> Jangan patah semangat! Kamu pasti bisa!',
+    answer: 'Ada banyak kok sarananya! Untuk soal-soal kontes sebelumnya, Anda bisa cek di halaman utama kami. Anda bisa mulai berlatih dari sumber itu! Kami juga memiliki official account LINE yang memberikan kuis matematika mingguan! Selain itu, kami juga memiliki buku kumpulan soal dan solusi KTO Matematika yang bisa dicek <a href="/book">di sini.</a> Jangan patah semangat! Kamu pasti bisa!',
     category: 1,
   },
   {
@@ -77,13 +79,14 @@ var faq_data = [
     category: 1,
   },
   {
+    // KTOM REVIEW 4.2.2
     question: 'Aduh, solusi aku tidak bisa ter-upload!',
-    answer: 'Pertama, pastikan bahwa total file yang Anda upload tidak melebihi 10 MB di setiap soal. Jika masih error, kemungkinan ada masalah dengan server kami :(. Tunggu pengumuman selanjutnya ya! Anda juga bisa <a href="contact">mengontak kami.</a>',
+    answer: 'Pertama, pastikan bahwa total file yang Anda upload tidak melebihi 10 MB di setiap soal. Jika masih error, kemungkinan ada masalah dengan server kami :(. Tunggu pengumuman selanjutnya ya! Anda juga bisa <a href="/contact">mengontak kami.</a>',
     category: 1,
   },
   {
     question: 'Solusinya bisa dicek di mana?',
-    answer: 'Kami memang tidak mengeluarkan kunci jawaban, solusi, ataupun skema penilaian kami. Namun, Anda bisa mendiskusikan soal-soalnya di berbagai media yang sudah kami sediakan. Tim kami sudah siaga di sana menjawab pertanyaan-pertanyaan Anda. Anda juga bisa saling diskusi dan mengenal satu sama lain. Kami percaya format seperti ini akan membuat Anda jauh lebih berkembang daripada sekadar melihat solusinya saja. Namun, kami juga mengeluarkan buku KTO Matematika yang berisi kumpulan soal dan solusi kami! Untuk info lebih lanjut, cek "<a href="book">halaman ini.</a>',
+    answer: 'Kami memang tidak mengeluarkan kunci jawaban, solusi, ataupun skema penilaian kami. Namun, Anda bisa mendiskusikan soal-soalnya di berbagai media yang sudah kami sediakan. Tim kami sudah siaga di sana menjawab pertanyaan-pertanyaan Anda. Anda juga bisa saling diskusi dan mengenal satu sama lain. Kami percaya format seperti ini akan membuat Anda jauh lebih berkembang daripada sekadar melihat solusinya saja. Namun, kami juga mengeluarkan buku KTO Matematika yang berisi kumpulan soal dan solusi kami! Untuk info lebih lanjut, cek "<a href="/book">halaman ini.</a>',
     category: 1,
   },
   {
@@ -102,18 +105,20 @@ var faq_data = [
     category: 1,
   },
   {
+    // KTOM REVIEW 4.2.2
     question: 'Dengar-dengar ada bukunya juga ya?',
-    answer: 'Benar sekali. Kami mencetak buku ini 6 bulan sekali; buku ini berisi kumpulan soal dan solusi kontes-kontes kami. Ada berbagai tips, trik, dan komentar juga dari tim kami yang sudah sangat berpengalaman. Banyak juga referensi lanjutan untuk mempelajari suatu hal lebih lanjut. Info selebihnya bisa dicek di <a href="book">link ini.</a>',
+    answer: 'Benar sekali. Kami mencetak buku ini 6 bulan sekali; buku ini berisi kumpulan soal dan solusi kontes-kontes kami. Ada berbagai tips, trik, dan komentar juga dari tim kami yang sudah sangat berpengalaman. Banyak juga referensi lanjutan untuk mempelajari suatu hal lebih lanjut. Info selebihnya bisa dicek di <a href="/book">link ini.</a>',
     category: 2,
   },
   {
     question: 'Kak kalau mau donasi bagaimana?',
-    answer: 'Wah, Anda baik sekali :) Jika Anda berminat memberi donasi, baik secara materi ataupun nonmateri, silakan cek <a href="donate">link ini</a> atau kontak kami <a href="contact">di sini</a> :)',
+    answer: 'Wah, Anda baik sekali :) Jika Anda berminat memberi donasi, baik secara materi ataupun nonmateri, silakan cek <a href="/donate">link ini</a> atau kontak kami <a href="/contact">di sini</a> :)',
     category: 2,
   },
   {
+    // KTOM REVIEW 4.2.2
     question: 'Bisakah kami bekerjasama dengan KTO Matematika?',
-    answer: 'Wah, kontak kami <a href="contact">di sini</a> :D',
+    answer: 'Wah, kontak kami <a href="/contact">di sini</a> :D',
     category: 2,
   },
 ];

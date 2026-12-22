@@ -19,6 +19,8 @@ body {
   text-align: center;
 
   .welcome-logo {
+    // KTOM REVIEW 4.2.1 | Render the welcome page
+    img { max-width: 100%; }
     padding: 20px 0 0 10px;
     text-align: left;
 
@@ -29,6 +31,8 @@ body {
 
   h1 {
     font-size: 3.5em;
+    // KTOM REVIEW 4.2.1
+    @media (max-width: 700px) { font-size: 9vw; }
     margin: 3% 0;
   }
 

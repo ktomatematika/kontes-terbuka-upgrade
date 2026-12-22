@@ -7,7 +7,8 @@
   }
 }
 
-.question {
+// KTOM REVIEW 4.2.2 | Display FAQ entries
+#faq-entries .question {
   background-color: #f0f0dd;
 
   &:hover, &-active {
@@ -15,7 +16,8 @@
   }
 }
 
-.answer {
+// KTOM REVIEW 4.2.2
+#faq-entries .answer {
   background-color: #fff;
 }
 
