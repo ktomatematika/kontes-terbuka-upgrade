@@ -36,6 +36,6 @@
               %option{ value: tz, selected: (tz == @user.timezone) }= tz
         = f.submit 'Ganti', class: 'btn'
 
-  - if can? :destroy, @user
-    = link_to 'Hancurkan', @user, method: :delete,
-      class: 'btn', data: { confirm: 'Eh serius?' }
+  -# KTOM REVIEW 4.4.2 | Display and edit profiles
+  - if can? :change_password, @user
+    = link_to 'Ganti Password', change_password_user_path(@user), class: 'btn'

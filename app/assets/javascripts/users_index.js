@@ -1,9 +1,10 @@
-$(document).on('turbolinks:load', function() {
+// KTOM REVIEW 4.4.2 | Display and edit profiles
+$(function() {
   function add_search() {
     var search_val = $('#users-search > input').val();
     var search = '';
     if (search_val !== '') {
-      search = '?search=' + search_val;
+      search = '?search=' + encodeURIComponent(search_val);
     }
     document.location.href = window.location.pathname + search;
   }

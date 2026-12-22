@@ -19,7 +19,8 @@
 
     - @users.each do |u|
       %tr{ data: { link: user_path(u) }, class: row_classes(u, %w(users-index-row clickable-row)) }
-        %td= u.username
+        -# KTOM REVIEW 4.4.2 | Display and edit profiles
+        %td= link_to u.username, user_path(u)
         %td= u.email if can? :index_full, User
         %td= u.fullname if can? :index_full, User
         %td= u.province

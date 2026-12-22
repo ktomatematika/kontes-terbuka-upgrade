@@ -41,25 +41,6 @@ $.validator.setDefaults({
 
 // Adds a method to check whether a field is alphanumeric.
 $.validator.addMethod('alphanum', function(value, elem, params) {
+  // KTOM REVIEW 4.4.1 | Validate account forms
   return this.optional(elem) || /^[a-zA-Z0-9]+$/.test(value);
-});
-
-// Adds a method to check recaptcha.
-$.validator.addMethod('recaptcha', function(value, elem, params) {
-  return grecaptcha.getResponse().length !== 0;
-});
-
-// Adds a method to check for integers.
-$.validator.addMethod('integer', function(value, elem, params) {
-  return this.optional(elem) || /^-?\d+$/.test(value);
-});
-
-// Adds a method to check for positive integers.
-$.validator.addMethod('positiveint', function(value, elem, params) {
-  return this.optional(elem) || value !== '0' && /^\d+$/.test(value);
-});
-
-// Adds a method to check that some files have been inputted.
-$.validator.addMethod('has_data', function(value, elem, params) {
-  return $(elem).prevAll('.fields:visible').length !== 0;
 });

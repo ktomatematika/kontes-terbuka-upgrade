@@ -3,6 +3,16 @@
   .row
     .col-sm-5#profile
       = render 'show_user_info'
+      -# KTOM REVIEW 4.4.2 | Display and edit profiles
+      - if can?(:create, AboutUser.new(user_id: @user.id))
+        - if @user.about_user
+          = image_tag image_user_about_user_path(@user), width: 150, alt: @user.about_user.name
+          %p= @user.about_user.description
+          = button_to 'Hapus', user_about_user_path(@user), method: :delete
+        = link_to 'Profil panitia', edit_user_about_user_path(@user)
     .col-sm-7
       = render 'show_history'
       = render 'show_transactions' if can? :show_full, @user
+  -# KTOM REVIEW 4.4.2
+  - if can?(:destroy, @user) && @user != current_user && !@user.global_role?(:admin) && !@user.user_contests.exists? && !@user.point_transactions.exists?
+    = button_to 'Hapus akun', user_path(@user), method: :delete, data: { confirm: 'Hapus akun?' }

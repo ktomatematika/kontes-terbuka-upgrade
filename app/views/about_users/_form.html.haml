@@ -1,9 +1,10 @@
 .form-group
   = f.label :name, 'Nama:'
 .form-group
-  = @about_user.nil? ? @user.fullname : @about_user.name 
+  -# KTOM REVIEW 4.4.2 | Display and edit profiles
+  = @about_user.name.presence || @user.fullname
 .form-group
-  = f.hidden_field :name, value: @about_user.nil? ? @user.fullname : @about_user.name
+  = f.hidden_field :name, value: @about_user.name.presence || @user.fullname
 .form-group
   = f.label :description, 'Deskripsi:'
 .form-group
@@ -16,3 +17,6 @@
   = f.label :image, 'Foto'
 .form-group
   = f.file_field :image
+
+-# KTOM REVIEW 4.4.2
+%p Nama, deskripsi, dan foto kecil akan tampil di halaman Tentang Kami.
