@@ -11,7 +11,7 @@
   - long_problems.each do |prob|
     %h5.problem_no No. #{prob.problem_no}
     = latex_and_markdown :div, prob.statement
-    - ls = user_contest.long_submissions.find_or_initialize_by(long_problem: prob)
+    - ls = long_submission_find_or_initialize_by(prob)
 
     - if ls.new_record?
       = render 'long_submissions/upload', ls: ls, lp: prob,

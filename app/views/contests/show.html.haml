@@ -1,41 +1,54 @@
 .container
-  %header#contest-info
-    %h1#contest-name= @contest.name
-    %h3 #{@contest.start_time.to_indo} sampai #{@contest.end_time.to_indo}
-    - if @user_contest
-      %p= @user_contest.currently_in_contest? ? 'Kontes sedang berlangsung' : 'Waktu Anda telah habis'
-      %p= @user_contest.end_time.to_indo if @user_contest.end_time
-      - if @user_contest.currently_in_contest?
-        %p#contest-countdown{ data: { deadline: [@user_contest.end_time, @contest.end_time].compact.min.iso8601 } }
-      = link_to 'Lihat ulang aturan', new_contest_user_contest_path(@contest), class: 'btn btn-lg'
-    - else
-      %p= @contest.ended? ? 'Kontes telah selesai' : 'Kontes belum dimulai'
-    = link_to 'Ringkasan', summary_contest_path(@contest), class: 'btn btn-lg' if can?(:summary, @contest)
-    = link_to 'Administrasi', admin_contest_path(@contest), class: 'btn btn-lg' if can?(:admin, @contest)
-  - if @user_contest&.currently_in_contest?
-    = render 'short_problems', short_problems: @contest.short_problems.in_time.order(:problem_no), short_submissions: @user_contest.short_submissions
-    = render 'long_problems', long_problems: @contest.long_problems.in_time.order(:problem_no), user_contest: @user_contest
-  - elsif @contest.ended? || (can?(:preview, @contest) && !@contest.started?)
-    - [@contest.short_problems, @contest.long_problems].each do |problems|
-      - problems.order(:problem_no).each do |prob|
-        %h5.problem_no No. #{prob.problem_no}
-        = latex_and_markdown :div, prob.statement
+  .row
+    %section
+      = render 'header', user_contest: @user_contest, contest: @contest
+      - if can?(:admin, @contest)
+        = render 'contest_about', contest: @contest
+
+      - if can?(:preview, @contest) && !@contest.started?
+        %h2 == HANYA PANITIA ==
+        = render 'show_problems', short_problems: @short_problems,
+          long_problems: @long_problems
+
+      - if @user_contest&.currently_in_contest?
+        = render 'short_problems', short_problems: @short_problems,
+          short_submissions: @short_submissions unless @short_problems.empty?
+        = render 'long_problems', long_problems: @long_problems,
+          user_contest: @user_contest unless @long_problems.empty?
+
+      - if @contest.ended? && @contest.result_released
+        - if @user_contest.nil?
+          = render 'show_problems', short_problems: @short_problems,
+            long_problems: @long_problems
+        - else
+          = render 'own_results', short_problems: @short_problems,
+            short_submissions: @short_submissions,
+            long_problems: @long_problems, long_submissions: @long_submissions,
+            user_contest: @user_contest, contest: @contest
+          = render 'feedback',
+            contest: @contest unless @contest.feedback_closed?
+        = render 'results', contest: @contest, short_problems: @short_problems,
+          long_problems: @long_problems, user_contests: @user_contests,
+          no_short_probs: @no_short_probs, province_ucs: @province_ucs
+      - elsif @contest.ended?
+        = render 'show_problems', short_problems: @short_problems,
+          long_problems: @long_problems
+        - if @contest.ended? && can?(:preview, @contest)
+          %h2 == HANYA PANITIA ==
+          = render 'all_results', short_problems: @short_problems,
+            long_problems: @long_problems, user_contests: @user_contests,
+            no_short_probs: @no_short_probs
+
+    = render 'contest_aside_info', short_problems: @short_problems,
+      short_submissions: @short_submissions,
+      long_submissions: @long_submissions,
+      long_problems: @long_problems if @user_contest&.currently_in_contest?
   - if can?(:assign_markers, Role)
     = link_to 'Bagi koreksian', marker_contest_path(@contest), class: 'btn'
   - @contest.long_problems.order(:problem_no).each do |lp|
     - if can?(:mark, lp)
       = link_to "Koreksi no. #{lp.problem_no}", long_problem_temporary_markings_path(lp), class: 'btn'
-  - if @user_contests
-    - if @contest.result_released
-      - if @result
-        = render 'own_results', contest: @contest, user_contest: @result, short_problems: @short_problems, long_problems: @long_problems, short_submissions: @result.short_submissions, long_submissions: @result.long_submissions
-      = render 'results', contest: @contest, short_problems: @short_problems, long_problems: @long_problems, user_contests: @user_contests, province_ucs: @province_ucs, no_short_probs: @short_problems.empty?
-    - else
-      %h2 HANYA PANITIA
-      = render 'all_results', short_problems: @short_problems, long_problems: @long_problems, user_contests: @user_contests, no_short_probs: @short_problems.empty?
   - if @contest.problem_pdf_file_name && can?(:download_problem_pdf, @contest)
     = link_to 'Download soal', problem_pdf_contest_path(@contest), class: 'btn'
   - if @contest.marking_scheme_file_name && can?(:download_marking_scheme, @contest)
     = link_to 'Download Marking Scheme', ms_pdf_contest_path(@contest), class: 'btn'
-  - if @result && @contest.result_released && !@contest.feedback_closed?
-    = render 'feedback', contest: @contest

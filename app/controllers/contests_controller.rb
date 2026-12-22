@@ -17,47 +17,10 @@ class ContestsController < ApplicationController
   end
 
   def admin
-    @short_problems = @contest.short_problems.order(:problem_no)
-    @long_problems = @contest.long_problems.order(:problem_no)
-  end
-
-  def refresh
-    return head :conflict unless @contest.result_released?
-
-    ContestJob.enqueue(@contest, 'refresh')
-    redirect_to admin_contest_path(@contest), notice: 'Pembaruan dijadwalkan.'
-  end
-
-  def send_certificates
-    return head :conflict unless @contest.result_released? && @contest.feedback_closed?
-
-    ContestJob.enqueue(@contest, 'certificates')
-    redirect_to admin_contest_path(@contest), notice: 'Sertifikat dijadwalkan.'
-  end
-
-  def summary
-    admin
-    @scores = @contest.array_of_scores
-    @count = @scores.sum
-    redirect_to contest_path(@contest), notice: 'Tidak ada data' if @count.zero?
-  end
-
-  def clear_short
-    clear_problems(@contest.short_problems)
-  end
-
-  def clear_long
-    clear_problems(@contest.long_problems)
-  end
-
-  private def clear_problems(problems)
-    @contest.with_lock do
-      return head :conflict if @contest.started? || @contest.user_contests.exists?
-
-      problems.destroy_all
-    end
-    Ajat.info "problems_removed|contest:#{@contest.id}|actor:#{current_user.id}|kind:#{action_name}"
-    redirect_to admin_contest_path(@contest)
+    grab_problems
+    @feedback_questions = @contest.feedback_questions
+    Ajat.info "admin|uid:#{current_user.id}|uname:#{current_user}|" \
+    "contest_id:#{params[:contest_id]}"
   end
 
   def new; end
@@ -74,21 +37,18 @@ class ContestsController < ApplicationController
   end
 
   def show
+    grab_problems
+
     if @contest.currently_in_contest?
       @user_contest = UserContest.find_by(contest: @contest, user: current_user)
+      @short_problems = @short_problems.in_time
+      @long_problems = @long_problems.in_time
       redirect_to new_contest_user_contest_path(@contest) if @user_contest.nil?
     elsif @contest.ended? && (can?(:preview, @contest) || @contest.result_released)
       show_results
     end
-  end
 
-  private def show_results
-    @short_problems = @contest.short_problems.order(:problem_no)
-    @long_problems = @contest.long_problems.order(:problem_no)
-    results = @contest.results.includes(:long_submissions, user: %i[roles province]).to_a
-    @province_ucs = results.select { |uc| uc.user.province_id == current_user.province_id }
-    @result = results.find { |uc| uc.user_id == current_user.id }
-    @user_contests = results.select { |uc| uc.total_mark >= @contest.bronze_cutoff }
+    grab_submissions if @user_contest
   end
 
   def index
@@ -98,7 +58,16 @@ class ContestsController < ApplicationController
                   Contest.where('start_time < ?', Time.zone.now + 3.months)
                 end
 
-    @contests = @contests.order(start_time: :desc, id: :desc)
+    %w[short_problems long_problems user_contests].each do |table|
+      subquery = Contest.count_sql(table)
+      @contests = @contests.joins("LEFT OUTER JOIN (#{subquery}) #{table} " \
+                                  "ON contests.id = #{table}.id")
+    end
+    @contests = @contests.select('contests.*, ' \
+                                 'short_problems.short_problems_count, ' \
+                                 'long_problems.long_problems_count, ' \
+                                 'user_contests.user_contests_count')
+                         .order(start_time: :desc)
                          .paginate(page: params[:offset], per_page: 10)
   end
 
@@ -156,6 +125,14 @@ class ContestsController < ApplicationController
     redirect_to admin_contest_path(@contest), notice: 'TeX berhasil dibaca!'
   end
 
+  def summary
+    @scores = @contest.array_of_scores
+    @count = @scores.sum
+    redirect_to contest_path(@contest), notice: 'Tidak ada data' if @count.zero?
+
+    grab_problems
+  end
+
   def download_results
     html = render_to_string(template: 'contests/download_results', formats: [:html],
                             locals: { contest: @contest }, layout: false)
@@ -163,8 +140,63 @@ class ContestsController < ApplicationController
               disposition: 'inline', filename: "hasil-#{@contest.id}.pdf"
   end
 
+  def refresh
+    return head :conflict unless @contest.result_released?
+
+    ContestJob.enqueue(@contest, 'refresh')
+    redirect_to admin_contest_path(@contest), notice: 'Pembaruan dijadwalkan.'
+  end
+
+  def send_certificates
+    return head :conflict unless @contest.result_released? && @contest.feedback_closed?
+
+    ContestJob.enqueue(@contest, 'certificates')
+    redirect_to admin_contest_path(@contest), notice: 'Sertifikat dijadwalkan.'
+  end
+
+  def clear_short
+    clear_problems(@contest.short_problems)
+  end
+
+  def clear_long
+    clear_problems(@contest.long_problems)
+  end
+
+  private def clear_problems(problems)
+    @contest.with_lock do
+      return head :conflict if @contest.started? || @contest.user_contests.exists?
+
+      problems.destroy_all
+    end
+    Ajat.info "problems_removed|contest:#{@contest.id}|actor:#{current_user.id}|kind:#{action_name}"
+    redirect_to admin_contest_path(@contest)
+  end
+
+  private def show_results
+    @user_contests = @contest.results.includes(user: :roles)
+    @province_ucs = @user_contests.joins(:user).where('users.province_id' =>
+                                                     current_user.province_id)
+    @user_contest = @user_contests.find_by('user_contests.user_id' =>
+                                           current_user.id)
+
+    # Keep medalists only
+    @user_contests = @user_contests.includes(user: :province)
+                                   .where('user_contests.total_mark >= ?', @contest.bronze_cutoff)
+  end
+
   private def contest_params
     params.require(:contest).permit(:name, :start_time, :end_time, :result_time, :feedback_time,
                                     :gold_cutoff, :silver_cutoff, :bronze_cutoff, :book_promo, :timer, :rule)
+  end
+
+  private def grab_problems
+    @short_problems = @contest.short_problems.order('problem_no')
+    @long_problems = @contest.long_problems.order('problem_no')
+    @no_short_probs = @short_problems.empty?
+  end
+
+  private def grab_submissions
+    @short_submissions = @user_contest.short_submissions
+    @long_submissions = @user_contest.long_submissions
   end
 end

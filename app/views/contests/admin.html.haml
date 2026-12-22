@@ -5,7 +5,7 @@
   - if can?(:update, @contest)
     = render 'edit'
     - locked = @contest.feedback_locked?
-    - @contest.feedback_questions.each do |question|
+    - @feedback_questions.each do |question|
       %p= question.question
       - unless locked
         = link_to 'Ubah', edit_contest_feedback_question_path(@contest, question)

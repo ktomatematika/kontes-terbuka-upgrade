@@ -1,4 +1,26 @@
+# frozen_string_literal: true
+
 module ContestsHelper
+  # Helper for contests#contest_aside_info.
+  def aside_display_unanswered(problem_no)
+    content_tag :div, "No. #{problem_no}: belum terjawab", class: 'text-danger'
+  end
+
+  # Helper for contests#contest_aside_info.
+  def aside_display_answered(problem_no, answer)
+    content_tag :div, "No. #{problem_no}: #{answer}"
+  end
+
+  # Helper for contests#own_results, to show award.
+  def show_award
+    award = @user_contest.award
+    return if award.empty?
+
+    content_tag :h3, "Anda mendapatkan penghargaan #{award.downcase}!"
+  end
+
+  # Helper for contests#assign_markers. This will create options for select
+  # to select panitia as markers.
   def panitia_options(long_problem)
     users = User.with_role(:panitia)
                 .where.not(id: User.with_role(:marker, long_problem).pluck(:id))
@@ -7,25 +29,61 @@ module ContestsHelper
                             .map { |u| ["#{u[0]} (#{u[1]})", u[0]] })
   end
 
-  def show_award
-    award = @result.award
-    return if award.empty?
-
-    content_tag :h3, "Anda mendapatkan penghargaan #{award.downcase}!"
+  # Helper for contests#summary.
+  def average(sum)
+    sum = 0 if sum.nil?
+    sum.to_f / @count
   end
 
+  # Helper for contests#summary.
+  def percentage(num)
+    number_to_percentage num * 100, precision: 2
+  end
+
+  # Helper for contests#_own_results and contests#_results.
   def score(user_contest, long_problem)
-    user_contest.long_submissions.find { |ls| ls.long_problem_id == long_problem.id }&.score_text || '-'
+    LongSubmission.find_by(user_contest_id: user_contest.id, long_problem_id: long_problem.id)&.score_text || '-'
   end
 
+  # Helper for contests#_results.
   def mask_score?(long_problem)
-    !@contest.result_released && current_user.has_role?(:marker, long_problem)
+    !@contest.result_released && current_user.has_role?(:marker,
+                                                               long_problem)
   end
 
+  # Helper for contests#summary, so that one knows whether one can see the
+  # scores summary or not.
+  def can_see_summary?
+    @contest.result_released == true ||
+      @long_problems.map { |lp| mask_score? lp }.none?
+  end
+
+  # Helper for contests#summary. Determines the average mark of a problem
+  # to be shown in summary.
+  def average_mark(long_submissions)
+    count = long_submissions.where.not(score: nil).count
+    if count.zero?
+      0
+    else
+      (long_submissions.sum(:score).to_f / count).round(2)
+    end
+  end
+
+  # Helper for contests#_own_results.
   def score_out_of_total(lpr)
-    "#{score(@result, lpr)}/#{lpr.max_score} poin"
+    "#{score(@user_contest, lpr)}/#{lpr.max_score} poin"
   end
 
+  # Helper for contests#long_problems, similar to find_or_initialize_by
+  # while avoiding the n + 1 query.
+  def long_submission_find_or_initialize_by(long_problem)
+    @long_submissions.find { |lsn| lsn.long_problem == long_problem } ||
+      LongSubmission.new(user_contest: @user_contest,
+                         long_problem: long_problem)
+  end
+
+  # Helper for contests#_own_results to show green or red depending on
+  # whether the short submission is correct or wrong.
   def status(short_sub, short_prob)
     return '' if short_sub.nil?
     return 'text-success' if short_sub.answer == short_prob.answer
@@ -43,19 +101,4 @@ module ContestsHelper
               image_tag('1hal1soal.png', alt: 'Penjelasan 1 soal di 1 halaman', class: 'img-responsive'))
   end
 
-  def percentage(num)
-    number_to_percentage(num * 100, precision: 2)
-  end
-
-  def average(n)
-    n.to_f / @count
-  end
-
-  def can_see_summary?
-    @long_problems.none? { |problem| mask_score?(problem) }
-  end
-
-  def average_mark(submissions)
-    submissions.average(:score)&.round(2) || 0
-  end
 end

@@ -23,10 +23,19 @@
 #
 class UserContest < ActiveRecord::Base
   include UserContestScope
-  has_many :short_submissions
-  has_many :long_submissions
+  # Associations
   belongs_to :user
   belongs_to :contest
+
+  has_many :short_submissions
+  has_many :short_problems, through: :short_submissions
+
+  has_many :long_submissions
+  has_many :long_problems, through: :long_submissions
+  has_many :submission_pages, through: :long_submissions
+
+  has_many :feedback_answers
+  has_many :feedback_questions, through: :feedback_answers
 
   # Callbacks
   before_create :set_timer
@@ -50,9 +59,7 @@ class UserContest < ActiveRecord::Base
       (end_time.nil? || end_time >= Time.zone.now)
   end
 
-
   CUTOFF_CERTIFICATE = 1
-  has_many :feedback_answers
 
   def full_feedback?
     ids = contest.feedback_questions.ids
