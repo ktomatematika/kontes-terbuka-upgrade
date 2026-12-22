@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+# KTOM REVIEW 2.2.1 | Prepare the local toolchain
+set -euo pipefail
+cd "$(dirname "$0")/.."
+[[ "$(id -u)" != 0 ]] || { echo 'Run as the development user, not root.'; exit 1; }
+unset DATABASE_URL PRIMARY_DATABASE_URL PGHOST PGUSER PGDATABASE PGPORT PGSERVICE PGPASSWORD KTOM_DB_PREFIX
+base="$HOME/.local/share/ktom-upgrade"
+mkdir -p "$base"
+chmod 700 "$base"
+export TMPDIR="$base/tmp"
+mkdir -p "$TMPDIR"
+packages=(build-essential pkg-config libssl-dev libyaml-dev zlib1g-dev libreadline-dev libffi-dev libgmp-dev libpq-dev postgresql-18 postgresql-client-18 git curl ca-certificates)
+missing=()
+for package in "${packages[@]}"; do
+  if [[ "$(dpkg-query -W -f='${Status}' "$package" 2>/dev/null)" != "install ok installed" ]]; then
+    missing+=("$package")
+  fi
+done
+if (( ${#missing[@]} )); then
+  sudo apt-get update
+  sudo apt-get install -y --no-install-recommends "${missing[@]}"
+fi
+if ! test -x "$base/ruby/bin/ruby"; then
+  if [[ ! -x "$base/ruby-build/bin/ruby-build" ]]; then
+    git clone --depth 1 https://github.com/rbenv/ruby-build.git "$base/ruby-build"
+  fi
+  version=$(cat .ruby-version)
+  if [[ "$version" == 3.4 ]]; then
+    version=$("$base/ruby-build/bin/ruby-build" --definitions | grep -E '^3\.4\.[0-9]+$' | sort -V | tail -1)
+  fi
+  [[ "$version" =~ ^3\.4\.[0-9]+$ ]]
+  echo "Compiling Ruby $version on one CPU. Large source files may take several minutes."
+  MAKE_OPTS=-j1 RUBY_CONFIGURE_OPTS="--disable-install-doc optflags=-O1 debugflags=-g0" \
+    nice -n 10 "$base/ruby-build/bin/ruby-build" -v "$version" "$base/ruby"
+fi
+export PATH="$base/ruby/bin:$(pg_config --bindir):$PATH"
+ruby -v
+actual=$(ruby -e 'abort unless RUBY_VERSION.start_with?("3.4."); puts RUBY_VERSION')
+if [[ "$(cat .ruby-version)" = 3.4 ]]; then
+  echo "$actual" > .ruby-version
+elif [[ "$(cat .ruby-version)" != "$actual" ]]; then
+  echo "Ruby $actual does not match .ruby-version" >&2
+  exit 1
+fi
+mkdir -p "$base/socket"
+chmod 700 "$base/socket"
+if ! test -f "$base/data/PG_VERSION"; then
+  initdb -D "$base/data" --auth-local=peer --auth-host=reject --encoding=UTF8 --locale=C
+  printf "\nlisten_addresses = ''\nunix_socket_directories = '%s'\n" "$base/socket" >> "$base/data/postgresql.conf"
+fi
+if ! grep -q 'map=ktom_local' "$base/data/pg_hba.conf"; then
+  printf 'ktom_local %s ktom_app\n' "$(id -un)" >> "$base/data/pg_ident.conf"
+  sed -i '1i local all ktom_app peer map=ktom_local' "$base/data/pg_hba.conf"
+fi
+pg_ctl -D "$base/data" status || pg_ctl -D "$base/data" -l "$base/postgres.log" start
+export PGHOST="$base/socket"
+export PGDATABASE=postgres
+if ! psql -XAtc "SELECT 1 FROM pg_roles WHERE rolname='ktom_app'" | grep -qx 1; then
+  createuser --no-superuser --no-createdb --no-createrole ktom_app
+fi
+for prefix in kontes_terbuka_upgrade kontes_terbuka_upgrade_check; do
+  for env in development test; do
+    db="${prefix}_$env"
+    if ! psql -XAtc "SELECT 1 FROM pg_database WHERE datname='$db'" | grep -qx 1; then
+      createdb -O ktom_app "$db"
+    fi
+  done
+done
+bundle install --jobs 1
+bin/verify
+echo "Primary verification passed."

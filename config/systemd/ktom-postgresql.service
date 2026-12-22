@@ -1,0 +1,22 @@
+# KTOM REVIEW 2.2.2 | Use the private PostgreSQL socket
+[Unit]
+Description=KTOM development PostgreSQL 18
+RequiresMountsFor=/home/ktom/.local/share/ktom-upgrade
+
+[Service]
+Type=notify
+User=ktom
+WorkingDirectory=/home/ktom/.local/share/ktom-upgrade
+ExecStart=/usr/lib/postgresql/18/bin/postgres -D /home/ktom/.local/share/ktom-upgrade/data
+KillSignal=SIGINT
+KillMode=mixed
+TimeoutStartSec=180
+TimeoutStopSec=180
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=yes
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target

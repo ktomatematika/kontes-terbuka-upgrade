@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# KTOM REVIEW 2.2.3 | Manage the local services
+set -euo pipefail
+cd "$(dirname "$0")/.."
+if [[ $(id -un) != ktom || $PWD != /home/ktom/codex-ws/kontes-terbuka-upgrade ]]; then
+  echo 'Run as ktom from the development checkout.' >&2
+  exit 1
+fi
+base="$HOME/.local/share/ktom-upgrade"
+export PATH="$base/ruby/bin:/usr/lib/postgresql/18/bin:/usr/sbin:/usr/bin:/bin"
+units=(ktom-postgresql.service ktom-upgrade.service)
+[[ $(cat "$base/data/PG_VERSION") == 18 ]]
+bundle check
+systemd-analyze verify config/systemd/ktom-{postgresql,upgrade}.service
+if ! systemctl is-active --quiet ktom-upgrade && [[ -n $(ss -H -ltn 'sport = :3000') ]]; then
+  echo 'Port 3000 is occupied. Stop the manual Rails server with Ctrl+C and rerun.' >&2
+  exit 1
+fi
+sudo -v
+for unit in "${units[@]}"; do
+  sudo install -m 0644 -o root -g root "config/systemd/$unit" "/etc/systemd/system/$unit"
+done
+sudo systemctl daemon-reload
+sudo systemctl enable "${units[@]}"
+if ! systemctl is-active --quiet ktom-postgresql && pg_ctl -D "$base/data" status; then
+  echo 'Transferring the private development cluster to systemd'
+  pg_ctl -D "$base/data" -m fast -w stop
+fi
+sudo systemctl start ktom-postgresql
+sudo systemctl restart ktom-upgrade
+bin/check-services

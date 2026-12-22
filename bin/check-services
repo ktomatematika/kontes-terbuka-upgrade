@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# KTOM REVIEW 2.2.3 | Manage the local services
+set -euo pipefail
+export PATH="/usr/sbin:/usr/bin:/bin"
+units=(ktom-postgresql.service ktom-upgrade.service)
+for unit in "${units[@]}"; do
+  echo "$unit"
+  systemctl is-enabled "$unit"
+  systemctl is-active "$unit"
+  systemctl show "$unit" -p MainPID -p MemoryCurrent -p CPUUsageNSec -p NRestarts
+done
+/usr/lib/postgresql/18/bin/psql -X -h "$HOME/.local/share/ktom-upgrade/socket" -U ktom_app -d kontes_terbuka_upgrade_development -c 'SELECT current_database(), current_user'
+pid=$(systemctl show ktom-upgrade -p MainPID --value)
+for attempt in {1..45}; do
+  listeners=$(ss -H -ltnp 'sport = :3000')
+  if [[ "$listeners" == *"pid=$pid,"* && "$(awk '{print $4}' <<<"$listeners")" == 127.0.0.1:3000 ]] &&
+     [[ "$(curl --noproxy '*' -s --max-time 2 -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/up)" == 200 ]]; then
+    echo 'Puma is listening on 127.0.0.1:3000 and GET /up returned 200'
+    free -h
+    swapon --show
+    awk '$1=="/swapfile" && $3=="swap" {found=1} END {if (!found) print "Warning: /swapfile missing from fstab"}' /etc/fstab
+    exit 0
+  fi
+  sleep 1
+done
+echo "Health check failed. Inspect sudo journalctl -u ktom-upgrade -n 50" >&2
+exit 1
