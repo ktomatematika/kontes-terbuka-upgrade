@@ -1,4 +1,5 @@
 <!DOCTYPE html>
+<%# KTOM REVIEW 4.6.2 | Format printable and exported results %>
 <% user_contests = contest.results.includes(user: :roles) %>
 <% long_problems = contest.long_problems.order('problem_no') %>
 <% no_short_probs = contest.short_problems.empty? %>
@@ -6,15 +7,20 @@
 <html>
   <head>
     <title>Hasil <%= contest %></title>
-    <link crossorigin="anonymous" href="https://maxcdn.bootstrapcdn.com/bootstrap/3.3.7/css/bootstrap.min.css" integrity="sha384-BVYiiSIFeK1dGmJRAkycuHAHRg32OmUcww7on3RYdg4Va+PmSTsz/K68vbdEjh4u" rel="stylesheet"></link>
-    <%= stylesheet_link_tag(wicked_pdf_asset_base64('download_results_pdf')) %>
-    <%# Adobe Typekit %>
-    <script src="https://use.typekit.net/ieu7ith.js"></script>
-    <script>try{Typekit.load({async:true});}catch(e){}</script>
+    <meta charset="utf-8">
+    <style>
+      body { font-family: sans-serif; font-size: 12px; }
+      table { width: 100%; border-collapse: collapse; }
+      th, td { border: .5px solid black; padding: 5px; text-align: center; }
+      tr { break-inside: avoid; }
+      caption { font-size: 22px; margin-bottom: 10px; }
+      .emas { background: #ffe766; } .perak { background: #dadada; } .perunggu { background: #e6bf99; }
+      #results-img { height: 80px; display: block; margin: auto; }
+    </style>
   </head>
-
   <body>
-    <%= image_tag(wicked_pdf_asset_base64('logo-hires.png'), id: 'results-img') %>
+    <img id="results-img" alt="KTOM" src="data:image/png;base64,<%= Base64.strict_encode64(Rails.root.join('app/assets/images/logo-hires.png').binread) %>">
+    <p>Versi <%= Time.zone.now.strftime('%d-%m-%Y %H:%M:%S GMT%z') %></p>
     <table class="table table-bordered" id="contest-results-pdf">
       <caption>Hasil <%= contest %></caption>
       <thead>

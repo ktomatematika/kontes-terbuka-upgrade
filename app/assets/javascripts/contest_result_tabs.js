@@ -1,4 +1,5 @@
-$(document).on('turbolinks:load', function() {
+// KTOM REVIEW 4.6.1 | Present results and organizer controls
+$(function() {
   $('.result-tables .contest-results').hide();
   $('.same-province').show();
 

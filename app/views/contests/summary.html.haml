@@ -8,8 +8,9 @@
         = create_data_row(['Nilai', '#', 'Kumulatif', 'Tanpa 0', 'Balik',
                            '% untuk cutoff', '% balik'], 'th')
       %tbody
+        -# KTOM REVIEW 4.6.1 | Present results and organizer controls
         - @scores.length.times do |mark|
-          - count = (@count - @scores[0]).to_f
+          - count = [@count - @scores[0], 1].max.to_f
           - total = @scores.take(mark + 1).sum
           - if mark == 0
             - rev = @count

@@ -1,16 +1,19 @@
 %h2 Download
+-# KTOM REVIEW 4.6.1 | Present results and organizer controls
 = link_to 'Download feedback',
   contest_feedback_answers_path(contest, format: :csv), class: 'btn btn-lg',
-  data: { turbolinks: false } if can? :download_on_contest, FeedbackAnswer
-= link_to 'Download soal', problem_pdf_contest_path, class: 'btn btn-lg',
-  data: { turbolinks: false } if can? :download_problem_pdf, contest
+  data: { turbolinks: false } if can? :admin, contest
+= link_to 'Download soal', problem_pdf_contest_path(contest), class: 'btn btn-lg',
+  data: { turbolinks: false } if contest.problem_pdf_file_name && can?(:download_problem_pdf, contest)
 = link_to 'Download Marking Scheme', ms_pdf_contest_path(contest),
   class: 'btn btn-lg',
-  data: { turbolinks: false } if can? :download_marking_scheme, contest
+  data: { turbolinks: false } if contest.marking_scheme_file_name && can?(:download_marking_scheme, contest)
+-# KTOM REVIEW 4.6.1
 = link_to 'Download laporan', reports_contest_path(contest),
   class: 'btn btn-lg',
-  data: { turbolinks: false } if can? :download_reports, contest
+  data: { turbolinks: false } if can?(:download_reports, contest) && contest.long_problems.where.not(report_file_name: nil).exists?
 = link_to 'Download certificates data',
-  download_certificates_data_contest_user_contests_path(contest, format: :csv),
+  contest_certificate_data_path(contest, format: :csv),
   class: 'btn btn-lg',
-  data: { turbolinks: false } if can? :download_certificates_data, contest
+  data: { turbolinks: false } if can? :admin, contest
+= link_to 'Ringkasan', summary_contest_path(contest)
