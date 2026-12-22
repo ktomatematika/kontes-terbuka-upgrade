@@ -32,19 +32,11 @@ class ContestDelivery
     end
   end
 
-  def certificates
-    return unless @contest.feedback_questions.exists?
-
-    @contest.full_feedback_user_contests.eligible_score.includes(:user).each do |entry|
-      next if entry.certificate_sent?
-      next unless entry.user.enabled? && entry.user.verification.nil?
-
-      html = ApplicationController.render(template: 'contests/certificate', layout: false,
-                                          locals: { entry: entry, contest: @contest })
-      pdf = @contest.render_pdf(html)
-      capture(entry.user, 'certificate', MESSAGES.dig('certificate_manager', 'send_certificate'), {}, pdf: pdf)
-      entry.update!(certificate_sent: true)
-    end
+  def certificate(entry)
+    html = ApplicationController.render(template: 'contests/certificate', layout: false,
+                                        locals: { entry: entry, contest: @contest })
+    pdf = @contest.render_pdf(html)
+    capture(entry.user, 'certificate', MESSAGES.dig('certificate_manager', 'send_certificate'), {}, pdf: pdf)
   end
 
   def capture(user, key, template, fields = {}, subscription: nil, pdf: nil)

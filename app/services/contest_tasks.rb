@@ -16,9 +16,9 @@ class ContestTasks
 
       snapshot
       @contest.award_points
-      veterans
+      @contest.check_veteran
     when 'certificates'
-      @delivery.certificates if @contest.feedback_closed? && @contest.result_released?
+      @contest.send_certificates if @contest.feedback_closed? && @contest.result_released?
     when 'refresh'
       return unless @contest.result_released?
 
@@ -44,36 +44,9 @@ class ContestTasks
   end
 
   def finish
-    organizers = User.joins(:roles).merge(Role.global.where(name: %w[admin panitia]))
-    @contest.user_contests.where(user_id: organizers.select(:id)).destroy_all
-    answers = @contest.short_problems.order(:problem_no).map do |problem|
-      "No. #{problem.problem_no}: #{problem.most_answer.map(&:answer)}"
-    end
-    User.joins(:roles).merge(Role.global.where(name: 'problem_admin')).where(enabled: true).each do |user|
-      @delivery.capture(user, 'answers', { 'subject' => 'Jawaban Terbanyak', 'text' => '#{answers}' },
-                        { 'answers' => answers.join("\n") })
-    end
-    @contest.user_contests.includes(long_submissions: :submission_pages).each do |entry|
-      entry.long_submissions.each do |submission|
-        next if submission.submission_pages.all? { |page| page.path.file? }
-
-        template = ContestDelivery::MESSAGES.dig('contest_job_specifics', 'check_submissions')
-        @delivery.capture(entry.user, "missing-#{submission.id}", template,
-                          { 'ls.long_problem.problem_no' => submission.long_problem.problem_no,
-                            '(end_time + 1.day).to_indo' => (@contest.end_time + 1.day).to_indo })
-      end
-    end
-  end
-
-  def veterans
-    @contest.users.each do |user|
-      next if user.global_role?(:veteran)
-      next if user.user_contests.processed.where(contests: { result_released: true })
-                  .where('marks.total_mark >= contests.gold_cutoff').limit(3).to_a.size < 3
-
-      user.add_role(:veteran)
-      @delivery.capture(user, 'veteran', ContestDelivery::MESSAGES.dig('contest_job_specifics', 'check_veteran'))
-    end
+    @contest.purge_panitia
+    @contest.send_most_answers
+    @contest.check_submissions
   end
 
   def snapshot

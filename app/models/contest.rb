@@ -43,13 +43,15 @@
 class Contest < ActiveRecord::Base
   include ContestAttributes
   include ContestFiles
+  include ContestJobs
+  include ContestJobSpecifics
 
   # Callbacks
   before_create do
     self.rule = Rails.root.join('config/default_rules.md').read.chomp
   end
 
-  after_save { ContestJob.schedule(self) }
+  after_save :prepare_jobs
   after_destroy { ContestJob.where(queue: "#{ContestJob::PREFIX}#{id}").delete_all }
   after_destroy_commit { FileUtils.rm_f(results_location) }
 
@@ -140,16 +142,5 @@ class Contest < ActiveRecord::Base
 
   def feedback_locked?
     result_released? || FeedbackAnswer.where(feedback_question_id: feedback_questions.select(:id)).exists?
-  end
-
-  def award_points
-    with_lock do
-      user_contests.processed.each do |uc|
-        records = PointTransaction.where(user_id: uc.user_id)
-        next if records.exists?(description: to_s) || records.where('description LIKE ?', "% [#{id}]").exists?
-
-        records.create!(description: "#{self} [#{id}]", point: uc.contest_points)
-      end
-    end
   end
 end
