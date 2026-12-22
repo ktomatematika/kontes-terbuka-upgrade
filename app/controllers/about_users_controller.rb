@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 class AboutUsersController < ApplicationController
   before_action do
     @user = User.find(params[:user_id])
@@ -41,11 +43,15 @@ class AboutUsersController < ApplicationController
   end
 
   private def save_profile
-    fields = params.require(:about_user)
+    fields = about_user_params
     raise PrivateFiles::Invalid unless fields[:image] || @about_user.image_file_name
 
     @about_user.update!(fields.permit(:name, :description, :is_alumni))
     @about_user.update_image!(fields[:image]) if fields[:image]
     redirect_to user_path(@user)
+  end
+
+  private def about_user_params
+    params.require(:about_user).permit(:name, :description, :is_alumni, :image)
   end
 end

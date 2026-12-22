@@ -32,6 +32,14 @@ class FinishingTest < ActionDispatch::IntegrationTest
     @contest.update!(result_released: true)
   end
 
+  test 'routes' do
+    @c = @contest
+    assert_equal new_contest_feedback_answers_path(@c),
+                 "/contests/#{@c.to_param}/feedback-answers/new"
+    assert_equal contest_feedback_answers_path(@c),
+                 "/contests/#{@c.to_param}/feedback-answers"
+  end
+
   test 'participant feedback and cutoff' do
     login(@user)
     path = contest_feedback_answers_path(@contest)
@@ -86,6 +94,21 @@ class FinishingTest < ActionDispatch::IntegrationTest
     assert User.exists?(@user.id)
     get admin_path
     assert_response :success
+  end
+
+  test 'referrer reset requires an administrator and only clears Lainnya' do
+    other = member('Another11')
+    other.update!(referrer: Referrer.find_by!(name: 'Lainnya'))
+    login(@user)
+    delete reset_referrers_path
+    assert_response :forbidden
+    assert_equal 'Lainnya', other.reload.referrer.name
+    delete logout_users_path
+    organizer
+    delete reset_referrers_path
+    assert_redirected_to admin_path
+    assert_nil other.reload.referrer
+    assert_equal 'Teman', @user.reload.referrer.name
   end
 
   test 'foreign feedback rolls back and nonparticipants cannot respond' do

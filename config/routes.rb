@@ -18,9 +18,11 @@ Rails.application.routes.draw do
         post :copy, on: :collection, action: :copy_across_contests
         delete '', on: :collection, action: :destroy_on_contest
       end
-      resources :feedback_answers, path: 'feedback-answers', only: %i[index create] do
-        get 'new', on: :collection, as: :new, action: :new
+      resources :feedback_answers, path: 'feedback-answers', only: [] do
+        get 'new', on: :collection, as: :new, action: :new_on_contest
       end
+      get 'feedback-answers', to: 'feedback_answers#download_on_contest', as: :feedback_answers
+      post 'feedback-answers', to: 'feedback_answers#create_on_contest'
       get 'user-contests/download-certificates-data', to: 'feedback_answers#certificates', as: :certificate_data
       delete 'short-problems', to: 'contests#clear_short', as: :clear_short
       delete 'long-problems', to: 'contests#clear_long', as: :clear_long

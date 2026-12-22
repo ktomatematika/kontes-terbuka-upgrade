@@ -1,37 +1,40 @@
+# frozen_string_literal: true
+
 require 'csv'
 
 class FeedbackAnswersController < ApplicationController
   before_action :load_contest
-  before_action :require_participant, only: %i[new create]
-  before_action :require_organizer, only: %i[index certificates]
+  before_action :require_participant, only: %i[new_on_contest create_on_contest]
+  before_action :require_organizer, only: %i[download_on_contest certificates]
 
-  def new
+  def new_on_contest
     @feedback_questions = @contest.feedback_questions.order(:id)
-    render :new_on_contest
   end
 
-  def create
-    answers = params.require(:feedback_answer)
+  def create_on_contest
+    uc = @user_contest
+    answers = feedback_params
     return head :unprocessable_entity unless answers.is_a?(ActionController::Parameters)
 
     @contest.with_lock do
       return head :forbidden unless @contest.result_released && !@contest.feedback_closed?
 
-      @user_contest.lock!
-      answers.each_pair do |id, answer|
-        unless answer.is_a?(String) && id.match?(/\A\d+\z/)
+      uc.lock!
+      answers.each_pair do |qn_id, answer|
+        unless answer.is_a?(String) && qn_id.match?(/\A\d+\z/)
           raise ActionController::BadRequest
         end
-        q = @contest.feedback_questions.find(id)
+        q = @contest.feedback_questions.find(qn_id)
         next if answer.empty?
 
-        @user_contest.feedback_answers.find_or_initialize_by(feedback_question: q).update!(answer: answer)
+        fa = FeedbackAnswer.find_or_initialize_by(feedback_question_id: q.id, user_contest: uc)
+        fa.update!(answer: answer)
       end
     end
     redirect_to @contest, notice: 'Feedback berhasil dikirimkan!'
   end
 
-  def index
+  def download_on_contest
     @feedback_questions = @contest.feedback_questions.order(:id)
     @feedback_matrix = @contest.feedback_answers_matrix
     export('Feedback', [@feedback_questions.map(&:question)] + @feedback_matrix.shuffle)
@@ -43,6 +46,10 @@ class FeedbackAnswersController < ApplicationController
     end
     export('Sertifikat', [['Total pertanyaan feedback', @contest.feedback_questions.count],
                           ['Username', 'Skor', 'Pertanyaan feedback terjawab', 'Sertifikat sudah terkirim?']] + rows)
+  end
+
+  private def feedback_params
+    params.require(:feedback_answer)
   end
 
   private

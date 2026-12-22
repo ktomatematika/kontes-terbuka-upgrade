@@ -1,5 +1,6 @@
 .heading-with-btn
   %h2 Hasil dan Umpan Balik
+  .btn#show-own-results Tampilkan
 
 #own-results
   - unless short_problems.empty?
@@ -38,4 +39,4 @@
   %p
     Jika menurut Anda terdapat masalah dengan penilaian di kontes ini,
     seperti ada berkas Anda yang tidak dinilai atau menurut Anda nilainya
-    kurang tepat, Anda bisa #{link_to 'mengontak kami.', '/contact'}
+    kurang tepat, Anda bisa #{link_to 'mengontak kami.', contact_path}

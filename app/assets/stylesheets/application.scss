@@ -12,6 +12,8 @@
 //= require user_colors
 //= require loading
 //= require nag
+//= require misc
+//= require long_problem
 
 // 'bootstrap-sprockets' must be imported before 'bootstrap' and 'bootstrap/variables'
 @import 'bootstrap-sprockets';
@@ -259,26 +261,6 @@ th {
   justify-content: center;
   gap: 1em;
   padding: 6px 12px;
-}
-
-.buku-buku {
-  margin: 10px 0;
-  text-align: center;
-}
-
-.book-col {
-  display: block;
-}
-
-.book-container {
-  border: 1px solid #000;
-  border-radius: 1em;
-  padding: 0.5em;
-}
-
-.img-buku-ktom {
-  margin-bottom: 0.5em;
-  max-width: 10em;
 }
 
 @media (max-width: 767px) {

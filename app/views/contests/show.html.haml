@@ -1,3 +1,12 @@
+= content_tag 'div', '', id: 'contest-data',
+  data: { name: @contest.name,
+  start_time: @contest.start_time.iso8601,
+  end_time: [@user_contest&.end_time, @contest.end_time].compact.min.iso8601,
+  result_time: @contest.result_time.iso8601,
+  feedback_time: @contest.feedback_time.iso8601,
+  result_released: @contest.result_released,
+  book_promo: @contest.book_promo || '' }
+
 .container
   .row
     %section
@@ -43,9 +52,7 @@
       short_submissions: @short_submissions,
       long_submissions: @long_submissions,
       long_problems: @long_problems if @user_contest&.currently_in_contest?
-  - if can?(:assign_markers, Role)
-    = link_to 'Bagi koreksian', marker_contest_path(@contest), class: 'btn'
-  - @contest.long_problems.order(:problem_no).each do |lp|
+  - @long_problems.each do |lp|
     - if can?(:mark, lp)
       = link_to "Koreksi no. #{lp.problem_no}", long_problem_temporary_markings_path(lp), class: 'btn'
   - if @contest.problem_pdf_file_name && can?(:download_problem_pdf, @contest)

@@ -140,7 +140,16 @@ class Contest < ActiveRecord::Base
     where('start_time <= ? AND ? <= end_time', Time.zone.now, Time.zone.now)
   })
 
+  def refresh
+    prepare_jobs
+    ContestJob.enqueue(self, 'refresh')
+  end
+
   def feedback_locked?
     result_released? || FeedbackAnswer.where(feedback_question_id: feedback_questions.select(:id)).exists?
+  end
+
+  def long_problem_max_score
+    long_problems.maximum('max_score') || 0
   end
 end

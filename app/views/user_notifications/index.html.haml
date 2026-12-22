@@ -1,7 +1,7 @@
 .container#preferences
   %h1 Ganti Notifikasi
-  - create_url = user_user_notifications_path(current_user)
-  - delete_url = delete_user_user_notifications_path(current_user)
+  - create_url = user_user_notifications_path(@user)
+  - delete_url = delete_user_user_notifications_path(@user)
   - Notification.order(:id).each do |n|
     - active = @subscriptions.include?(n.id)
     - field = dom_id(n)
@@ -13,4 +13,4 @@
       .preference-fallback
         = n.description
         = button_to active ? 'Matikan' : 'Aktifkan', active ? delete_url : create_url, method: active ? :delete : :post, params: { notification_id: n.id }, class: 'btn'
-  = link_to 'Kembali', user_path(current_user), class: 'btn'
+  = link_to 'Kembali', user_path(@user), class: 'btn'

@@ -63,6 +63,11 @@ module ApplicationHelper
     end
   end
 
+  # Helper to display point image.
+  def point_image
+    image_tag 'point.svg', class: 'point-image', alt: 'Kubus'
+  end
+
   # Helper for home#admin to display koreksian
   def list_of_problems(long_prob)
     text = long_prob.to_s

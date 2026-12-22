@@ -16,19 +16,18 @@ class Ability
 
     can %i[summary admin download_problem_pdf download_reports], Contest
     can %i[create edit update destroy image], AboutUser, user_id: user.id
-    can %i[read_problems update_marking_scheme], Contest if user.global_role?(:problem_admin) || user.global_role?(:admin)
-    if user.global_role?(:problem_admin) || user.global_role?(:admin)
-      can %i[clear_short clear_long], Contest
-      can %i[create edit update destroy], [ShortProblem, LongProblem]
-    end
-
+    problem_admin_abilities(user) if user.global_role?(:problem_admin) || user.global_role?(:admin)
     marking_manager_abilities(user) if user.global_role?(:marking_manager)
     admin_abilities(user) if user.global_role?(:admin)
   end
 
   private def user_abilities(user)
+    contest_related_user_abilities(user)
     user_related_user_abilities(user)
-    can %i[index show], Contest
+  end
+
+  private def contest_related_user_abilities(user)
+    can %i[show index], Contest
     can :download_results, Contest, result_released: true
     can :download_problem_pdf, Contest do |contest|
       user.user_contests.exists?(contest_id: contest.id)
@@ -56,6 +55,11 @@ class Ability
 
   private def panitia_abilities(_user)
     can %i[index_full show_full show], User
+  end
+
+  private def problem_admin_abilities(_user)
+    can %i[read_problems clear_short clear_long update_marking_scheme], Contest
+    can %i[create edit update destroy], [ShortProblem, LongProblem]
   end
 
   private def admin_abilities(_user)

@@ -74,6 +74,18 @@ module ContestsHelper
     "#{score(@user_contest, lpr)}/#{lpr.max_score} poin"
   end
 
+  # helper for contests#give_feedback, where it shows the message when
+  # a criteria is unfulfilled.
+  def certificate_criteria_unfulfilled_message
+    if UserContest.processed.eligible_score.find_by(id: @user_contest.id).nil?
+      "Maaf, karena nilai Anda di bawah #{UserContest::CUTOFF_CERTIFICATE}, " \
+        'Anda tidak akan mendapatkan sertifikat.'
+    elsif @contest.full_feedback_user_contests
+                  .find_by(id: @user_contest.id).nil?
+      'Anda belum menjawab semua pertanyaan di bawah ini.'
+    end
+  end
+
   # Helper for contests#long_problems, similar to find_or_initialize_by
   # while avoiding the n + 1 query.
   def long_submission_find_or_initialize_by(long_problem)
@@ -101,4 +113,9 @@ module ContestsHelper
               image_tag('1hal1soal.png', alt: 'Penjelasan 1 soal di 1 halaman', class: 'img-responsive'))
   end
 
+
+  def certificate_statistics(contest)
+    "#{contest.user_contests.where(certificate_sent: true).count} dari " \
+    "#{contest.full_feedback_user_contests.eligible_score.length}"
+  end
 end

@@ -143,8 +143,8 @@ class ContestsController < ApplicationController
   def refresh
     return head :conflict unless @contest.result_released?
 
-    ContestJob.enqueue(@contest, 'refresh')
-    redirect_to admin_contest_path(@contest), notice: 'Pembaruan dijadwalkan.'
+    @contest.refresh
+    redirect_to admin_contest_path(@contest), notice: 'Refreshed!'
   end
 
   def send_certificates

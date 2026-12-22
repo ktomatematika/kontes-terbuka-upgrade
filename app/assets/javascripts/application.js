@@ -7,10 +7,14 @@
 //= require contests_katex_render
 //= require contest_result_tabs
 //= require random_soal
+//= require window_type
+//= require about_us
 //= require colors
 //= require date_methods
 //= require welcome
 //= require home
+//= require contests_show
+//= require update_regularly
 //= require faq_entries
 //= require faq
 //= require validate

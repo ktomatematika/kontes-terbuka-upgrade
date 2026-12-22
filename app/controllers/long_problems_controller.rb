@@ -53,7 +53,7 @@ class LongProblemsController < ApplicationController
 
   def upload_report
     @long_problem.with_lock do
-      @long_problem.store_file(:report, params.require(:long_problem)[:report], %w[application/pdf application/zip])
+      @long_problem.store_file(:report, report_params[:report], %w[application/pdf application/zip])
     end
     redirect_to long_problem_long_submissions_path(@long_problem), notice: 'Laporan telah diupload!'
   rescue PrivateFiles::Invalid
@@ -67,6 +67,10 @@ class LongProblemsController < ApplicationController
       allowed[field] = nil if params[:long_problem]["#{field}_is_nil"] == '1'
     end
     allowed
+  end
+
+  private def report_params
+    params.require(:long_problem).permit(:report)
   end
 
   private def load_contest

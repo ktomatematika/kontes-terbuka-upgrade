@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 class FeedbackQuestionsController < ApplicationController
   around_action :lock_contest
   before_action :require_editable
@@ -10,35 +12,46 @@ class FeedbackQuestionsController < ApplicationController
   end
 
   def create
-    @contest.feedback_questions.create!(question_params)
-    finish
+    @contest.feedback_questions.create!(feedback_question_params)
+    redirect_to admin_contest_path @contest
+  end
+
+  def destroy
+    @feedback_question.destroy
+    Ajat.info "feedback_q_destroyed|cid:#{@contest.id}|id:#{params[:id]}"
+    redirect_to admin_contest_path @contest
   end
 
   def edit; end
 
   def update
-    @question.update!(question_params)
-    finish
-  end
-
-  def destroy
-    @question.destroy!
-    finish
+    if @feedback_question.update(feedback_question_params)
+      redirect_to admin_contest_path @contest
+    else
+      flash.now[:alert] = 'FQ gagal diupdate!'
+      render 'edit', status: :unprocessable_entity
+    end
   end
 
   def copy_across_contests
     source = Contest.find(params[:other_contest_id])
     return head :unprocessable_entity if source == @contest
 
-    source.feedback_questions.order(:id).pluck(:question).each do |question|
-      @contest.feedback_questions.find_or_create_by!(question: question)
+    source.feedback_questions.pluck(:question)
+           .each do |q|
+      FeedbackQuestion.find_or_create_by!(contest: @contest, question: q)
     end
-    finish
+    redirect_to admin_contest_path(@contest), notice: 'FQ berhasil dicopy!'
   end
 
   def destroy_on_contest
     @contest.feedback_questions.destroy_all
-    finish
+    redirect_to admin_contest_path(@contest),
+                notice: 'Pertanyaan feedback hancur!'
+  end
+
+  private def feedback_question_params
+    params.require(:feedback_question).permit(:question)
   end
 
   private
@@ -54,15 +67,6 @@ class FeedbackQuestionsController < ApplicationController
   end
 
   def load_question
-    @question = @contest.feedback_questions.find(params[:id])
-  end
-
-  def question_params
-    params.require(:feedback_question).permit(:question)
-  end
-
-  def finish
-    Ajat.info "feedback_questions|action:#{action_name}|contest_id:#{@contest.id}|user_id:#{current_user.id}"
-    redirect_to admin_contest_path(@contest)
+    @feedback_question = @contest.feedback_questions.find(params[:id])
   end
 end

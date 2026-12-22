@@ -1,7 +1,6 @@
 - content_for :page_attributes do
   home-page
 
-- contest = @next_important_contest
 .container#home-container
 
   %header#greeting
@@ -11,16 +10,22 @@
     .row
       .col-md-8
         %section.home-section#this-contest
-          - if contest
-            - unless contest.result_released
-              #home-contest-data{ data: { start: contest.start_time.iso8601, end: @deadline.iso8601, result: contest.result_time.iso8601, result_label: contest.result_time.to_indo } }
-            %h2#next-contest-name= contest.name
+          - if @next_important_contest
+            - unless @next_important_contest.result_released
+              = content_tag 'div', '', id: 'home-contest-data',
+                data: { name: @next_important_contest.name,
+                start_time: @next_important_contest.start_time.iso8601,
+                end_time: @deadline.iso8601,
+                result_time: @next_important_contest.result_time.iso8601,
+                feedback_time: @next_important_contest.feedback_time.iso8601,
+                results_released: @next_important_contest.result_released }
+            %h2#next-contest-name= @next_important_contest.name
             %h3#next-contest-time
-              - if contest.ended? && !contest.result_released
-                Hasil diumumkan paling telat #{contest.result_time.to_indo}
+              - if @next_important_contest.ended? && !@next_important_contest.result_released
+                Hasil diumumkan paling telat #{@next_important_contest.result_time.to_indo}
               - else
-                #{contest.start_time.to_indo} – #{@deadline.to_indo}
-            = link_to contest.result_released ? 'Hasil sudah diumumkan!' : 'Lihat kontes', contest_path(contest), class: 'btn btn-lg update-regularly', id: 'home-btn-daftar'
+                #{@next_important_contest.start_time.to_indo} – #{@deadline.to_indo}
+            = link_to @next_important_contest.result_released ? 'Hasil sudah diumumkan!' : 'Lihat kontes', contest_path(@next_important_contest), class: 'btn btn-lg update-regularly', id: 'home-btn-daftar'
           - else
             %h2#next-contest-name Tunggu kontes kami selanjutnya!
             %h3#next-contest-time Kami sedang mempersiapkan banyak hal di balik tirai!

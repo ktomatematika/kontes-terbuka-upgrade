@@ -29,4 +29,14 @@ module UsersHelper
                       { class: uc.award.downcase })
     end)
   end
+
+  # Helper to toggle disabled users in users#index.
+  def toggle_disable
+    prms = if params[:hide_disabled]
+             params.except(:hide_disabled)
+           else
+             params.merge(hide_disabled: true)
+           end
+    link_to 'Toggle disabled users', users_path(prms.permit(:search, :page, :hide_disabled))
+  end
 end

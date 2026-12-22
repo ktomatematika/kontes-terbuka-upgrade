@@ -1,10 +1,13 @@
+# frozen_string_literal: true
+
 class UserNotificationsController < ApplicationController
   UNSUBSCRIBE = %i[unsubscribe_from_all_notifications unsubscribe_from_one_notification].freeze
   skip_before_action :require_login, only: UNSUBSCRIBE
   before_action :require_owner, except: UNSUBSCRIBE
 
   def index
-    @subscriptions = current_user.user_notifications.pluck(:notification_id)
+    @user = User.find(params[:user_id])
+    @subscriptions = @user.user_notifications.pluck(:notification_id)
   end
 
   def create
@@ -19,12 +22,17 @@ class UserNotificationsController < ApplicationController
   end
 
   def unsubscribe_from_all_notifications
-    subscription&.user&.user_notifications&.destroy_all
+    user_notification = subscription
+    if user_notification.present?
+      user_notifications = UserNotification.where(user_id: user_notification.user_id)
+      user_notifications.each(&:destroy!)
+    end
     redirect_to root_path, alert: 'Anda sudah tidak berlangganan email KTOM.'
   end
 
   def unsubscribe_from_one_notification
-    subscription&.destroy!
+    user_notification = subscription
+    user_notification.destroy! if user_notification.present?
     redirect_to root_path, alert: 'Anda telah mematikan notifikasi ini.'
   end
 

@@ -27,6 +27,11 @@
       = f.label :timer, 'Timer (hh:mm:ss)', class: 'col-sm-3'
       .col-sm-9
         = f.text_field :timer, value: @contest.timer_text, class: 'form-control'
+  - if can?(:edit, @contest) || can?(:update_marking_scheme, @contest)
+    .form-group
+      = f.label :marking_scheme, 'Marking Scheme', class: 'col-sm-3'
+      .col-sm-9
+        = f.file_field :marking_scheme
   - if can?(:edit, @contest)
     .form-group
       = f.label :book_promo, 'Promo Buku', class: 'col-sm-3'
@@ -52,8 +57,6 @@
     .form-group
       = f.label :problem_pdf, 'Soal PDF'
       = f.file_field :problem_pdf
-      = f.label :marking_scheme, 'Marking Scheme'
-      = f.file_field :marking_scheme
     = f.label :result_released do
       = f.check_box :result_released
     Siap dikeluarkan hasilnya!

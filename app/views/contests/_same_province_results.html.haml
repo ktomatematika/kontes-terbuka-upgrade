@@ -4,7 +4,7 @@
       %tr
         %th Peringkat
         %th Username
-        - unless short_problems.empty?
+        - unless short_problems.empty? || long_problems.empty?
           %th Bagian A
         - long_problems.each do |lp|
           - if short_problems.empty?

@@ -1,5 +1,7 @@
 .container
   %h1 Daftar User
+  - if can? :index_full, User
+    = toggle_disable
   .row
     .col-sm-3.form-group.has-feedback#users-search
       = text_field_tag 'search', params[:search], class: 'form-control'

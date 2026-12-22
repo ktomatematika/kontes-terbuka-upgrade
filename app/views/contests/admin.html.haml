@@ -1,46 +1,16 @@
 .container
-  %h1= @contest.name
-  = link_to 'Kembali', contest_path(@contest)
-  %p Jumlah peserta: #{@contest.user_contests.count}
-  - if can?(:update, @contest)
+  %h1 Admin: #{@contest.name}
+  = link_to 'Kembali', contest_path(@contest), class: 'btn'
+
+  - if can?(:edit, @contest) || can?(:update_marking_scheme, @contest)
     = render 'edit'
-    - locked = @contest.feedback_locked?
-    - @feedback_questions.each do |question|
-      %p= question.question
-      - unless locked
-        = link_to 'Ubah', edit_contest_feedback_question_path(@contest, question)
-        = button_to 'Hapus pertanyaan', contest_feedback_question_path(@contest, question), method: :delete, data: { confirm: 'Hapus pertanyaan?' }
-    - unless locked
-      = render 'feedback_questions/manage'
-      = form_tag copy_contest_feedback_questions_path(@contest) do
-        = select_tag :other_contest_id, options_from_collection_for_select(Contest.where.not(id: @contest.id), :id, :name)
-        = submit_tag 'Salin pertanyaan'
-      = button_to 'Hapus semua pertanyaan', contest_feedback_questions_path(@contest), method: :delete, data: { confirm: 'Hapus semua pertanyaan?' }
+  - if can?(:destroy, @contest)
     = button_to 'Hapus kontes', contest_path(@contest), method: :delete, data: { confirm: 'Hapus kontes?' }
-  - if can?(:create, ShortProblem)
-    = render 'short_problems/manage'
-    = render 'long_problems/manage'
-  - if can?(:update_marking_scheme, @contest) && cannot?(:update, @contest)
-    = form_for @contest, html: { multipart: true } do |f|
-      = f.file_field :marking_scheme
-      = f.submit 'Upload Marking Scheme', class: 'btn'
-  - if can?(:read_problems, @contest)
-    %h2 TeX
-    = form_tag read_problems_contest_path(@contest), multipart: true do
-      = file_field_tag :problem_tex, required: true
-      = text_field_tag :answers, '', placeholder: '1,2,3'
-      = check_box_tag :compile_only
-      = label_tag :compile_only, 'Compile only'
-      = submit_tag 'Baca TeX', class: 'btn'
-  - if can?(:download_reports, @contest) && @contest.long_problems.where.not(report_file_name: nil).exists?
-    = link_to 'Download laporan', reports_contest_path(@contest), class: 'btn'
-  = link_to 'Ringkasan', summary_contest_path(@contest)
-  = link_to 'Unduh feedback', contest_feedback_answers_path(@contest, format: :csv)
-  = link_to 'Data sertifikat', contest_certificate_data_path(@contest, format: :csv)
+  = render 'downloads', contest: @contest
+  = render 'misc', contest: @contest
+  = render 'short_problems/manage' if can? :create, ShortProblem
+  = render 'long_problems/manage' if can?(:create, LongProblem)
+  = render 'feedback_questions/manage' if can? :update, @contest
   - if can?(:clear_short, @contest) && !@contest.started?
     = button_to 'Hapus semua isian', contest_clear_short_path(@contest), method: :delete, data: { confirm: 'Hapus semua isian?' }
     = button_to 'Hapus semua uraian', contest_clear_long_path(@contest), method: :delete, data: { confirm: 'Hapus semua uraian?' }
-  - if can?(:refresh, @contest) && @contest.result_released?
-    = button_to 'Perbarui hasil', refresh_contest_path(@contest)
-    - if @contest.feedback_closed?
-      = button_to 'Kirim sertifikat', send_certificates_contest_path(@contest)

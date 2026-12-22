@@ -4,8 +4,6 @@
   - content_for :page_attributes do
     nav-logo-only
 
-
-
 .container
   %h1 Tentang Kami
   %p
@@ -17,12 +15,12 @@
     yang sangat cocok untuk persiapan OSN tingkat kabupaten, provinsi,
     maupun nasional.
 
-  - [['Tim Kami', @team], ['Alumni Tim Kami', @alumni]].each do |title, people|
-    %h2= title
-    .row
-      - people.each do |person|
-        %article.col-md-4.col-sm-6
-          - if person.thumbnail&.file?
-            = image_tag portrait_path(person), class: 'img-circle', alt: person.name
-          %h3= person.name
-          %p= person.description
+  %h2 Tim Kami
+  .row
+    - process_team_and_alumni(@team).each do |tag|
+      = tag
+
+  %h2 Alumni Tim Kami
+  .row
+    - process_team_and_alumni(@alumni).each do |tag|
+      = tag
