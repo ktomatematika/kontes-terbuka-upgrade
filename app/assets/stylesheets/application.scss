@@ -285,3 +285,9 @@ th {
   .faq-category { padding: 0.5em 0.25em; }
   body[info-page] .container { overflow-wrap: anywhere; }
 }
+
+#preferences {
+  .notification { margin-bottom: 10px; }
+  label { cursor: pointer; }
+  .preference-status { font-size: 0.85em; }
+}

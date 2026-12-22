@@ -20,6 +20,7 @@
 //= require password_validator
 //= require clickable_row
 //= require users_index
+//= require notifications_checkbox
 
 $(function() {
   $('body').flowtype({

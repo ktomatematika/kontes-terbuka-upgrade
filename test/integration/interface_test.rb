@@ -53,4 +53,46 @@ class InterfaceTest < ActionDispatch::IntegrationTest
     get user_path(member('Peer115'))
     assert_select '#profile img.point-image, #profile a[href*="user-notifications"]', count: 0
   end
+
+  test 'preferences keep duplicate labels independent by ID and preserve non-script forms' do
+    user = member
+    original = Notification.find_by!(event: 'contest_ending', time_text: '3 jam')
+    [original, Notification.find_by!(event: 'feedback_ending')].each { |row| row.dup.save! }
+    copy = Notification.where(description: original.description).order(:id).last
+    post login_users_path, params: { username: user.username, password: 'test-password' }
+    path = user_user_notifications_path(user)
+    get path
+    assert_select 'input.notifications-checkbox', count: 9
+    assert_select 'input.notifications-checkbox[checked]', count: 7
+    assert_select '.preference-fallback form', count: 9
+    assert_select 'label[for=?]', "notification_#{copy.id}", text: original.description
+    2.times do
+      post path, params: { notification_id: copy.id }, as: :json
+      assert_response :no_content
+    end
+    delete delete_user_user_notifications_path(user), params: { notification_id: original.id }, as: :json
+    assert_response :no_content
+    get path
+    assert_select '#notification_' + copy.id.to_s + '[checked]'
+    assert_select '#notification_' + original.id.to_s + '[checked]', count: 0
+    post path, params: { notification_id: original.id }
+    assert_redirected_to path
+    assert_equal 8, user.user_notifications.count
+  end
+
+  test 'preferences reject other identities and impersonation' do
+    admin = member('Admin115')
+    admin.add_role(:panitia)
+    admin.add_role(:admin)
+    target = member
+    post login_users_path, params: { username: admin.username, password: 'test-password' }
+    2.times do |index|
+      post masq_path, params: { username: target.username } if index == 1
+      get user_user_notifications_path(target)
+      assert_response :forbidden
+      delete delete_user_user_notifications_path(target), params: { notification_id: Notification.first.id }
+      assert_response :forbidden
+      assert_equal 7, target.notifications.count
+    end
+  end
 end

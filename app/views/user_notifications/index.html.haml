@@ -1,10 +1,16 @@
-.container
+.container#preferences
   %h1 Ganti Notifikasi
+  - create_url = user_user_notifications_path(current_user)
+  - delete_url = delete_user_user_notifications_path(current_user)
   - Notification.order(:id).each do |n|
+    - active = @subscriptions.include?(n.id)
+    - field = dom_id(n)
     %section.notification
-      %h3= n.description
-      - if @subscriptions.include?(n.id)
-        = button_to 'Matikan', delete_user_user_notifications_path(current_user), method: :delete, params: { notification_id: n.id }, class: 'btn btn-default'
-      - else
-        = button_to 'Aktifkan', user_user_notifications_path(current_user), params: { notification_id: n.id }, class: 'btn btn-primary'
+      %span.preference-control{ hidden: true }
+        = check_box_tag field, n.id, active, class: 'notifications-checkbox', data: { create: create_url, delete: delete_url }
+        = label_tag field, n.description
+        %span.preference-status{ role: 'status', 'aria-live' => 'polite' }
+      .preference-fallback
+        = n.description
+        = button_to active ? 'Matikan' : 'Aktifkan', active ? delete_url : create_url, method: active ? :delete : :post, params: { notification_id: n.id }, class: 'btn'
   = link_to 'Kembali', user_path(current_user), class: 'btn'

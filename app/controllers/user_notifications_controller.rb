@@ -8,14 +8,14 @@ class UserNotificationsController < ApplicationController
   end
 
   def create
-    current_user.user_notifications.find_or_create_by!(notification: Notification.find(params[:notification_id]))
-    redirect_to user_user_notifications_path(current_user)
+    current_user.user_notifications.find_or_create_by!(notification: Notification.find(params.require(:notification_id).to_s))
+    preference_saved
   end
 
   def delete
     notification = Notification.find(params.require(:notification_id).to_s)
     current_user.user_notifications.where(notification: notification).destroy_all
-    redirect_to user_user_notifications_path(current_user)
+    preference_saved
   end
 
   def unsubscribe_from_all_notifications
@@ -29,6 +29,13 @@ class UserNotificationsController < ApplicationController
   end
 
   private
+
+  def preference_saved
+    respond_to do |format|
+      format.html { redirect_to user_user_notifications_path(current_user), status: :see_other }
+      format.json { head :no_content }
+    end
+  end
 
   def require_owner
     head :forbidden unless current_user.id == params[:user_id].to_i && !masq_username
