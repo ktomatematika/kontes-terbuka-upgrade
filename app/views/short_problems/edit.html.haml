@@ -8,8 +8,8 @@
     .form-group
       = f.label :statement, class: 'col-sm-2'
       .col-sm-10
-        = find_and_preserve do
-          = f.text_area :statement, class: 'form-control'
+        -# KTOM REVIEW 4.5.1 | Edit problem details
+        = f.text_area :statement, class: 'form-control'
     .form-group
       = f.label :answer, class: 'col-sm-2'
       .col-sm-4

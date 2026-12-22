@@ -1,15 +1,11 @@
-= nested_form_for ls,
-  url: long_problem_long_submissions_path(lp, ls),
-  html: { multipart: true }, method: :post do |f|
+-# KTOM REVIEW 4.5.2 | Upload submission pages
+= form_for ls, url: long_problem_long_submissions_path(lp), html: { multipart: true } do |f|
+  = hidden_field_tag :manual, 1 if local_assigns[:manual]
   = hidden_field_tag :user_contest_id, uc.id
-  = f.fields_for :submission_pages do |page_form|
-    .form-group
-      = page_form.text_field :page_number,
-        class: 'form-control answer-input', placeholder: 'No. halaman'
-      = page_form.link_to_remove do
-        %span.glyphicon.glyphicon-trash{ 'aria-hidden' => 'true' }
-      = page_form.file_field :submission, class: 'long-problem-file'
-
-  = f.link_to_add 'Tambah halaman', :submission_pages,
-    class: 'long-problem-file'
+  .pages
+    = f.fields_for :submission_pages, ls.submission_pages.build(page_number: 1) do |page_form|
+      .form-group
+        = page_form.number_field :page_number, min: 1, required: true, placeholder: 'No. halaman'
+        = page_form.file_field :submission, class: 'long-problem-file', required: true
+  %button.btn.add-page{type: 'button'} Tambah halaman
   = f.submit 'Jawab', class: 'btn'

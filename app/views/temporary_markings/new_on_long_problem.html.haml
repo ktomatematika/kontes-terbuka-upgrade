@@ -1,13 +1,8 @@
 .container
   %h1= @long_problem
-  = link_to 'Download Marking Scheme',
-    ms_pdf_contest_path(@contest), data: { turbolinks: false },
-    class: 'btn'
-  = link_to 'Download semua submisi',
-    submissions_long_problem_path(@long_problem), data: { turbolinks: false },
-    class: 'btn'
-  %span Download ini memakan waktu. Sabar ya. :3
-
+  -# KTOM REVIEW 4.5.3 | Enter scores
+  - @long_submissions.each do |submission|
+    = link_to "Download #{submission.user_contest_id}", long_submission_path(submission), class: 'btn'
   = form_tag long_problem_temporary_markings_path, id: 'mark-solo-form' do
     %table.table.table-condensed.table-striped.table-responsive.small-table
       %thead

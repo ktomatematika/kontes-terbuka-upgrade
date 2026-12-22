@@ -1,9 +1,6 @@
 %section
   %h2 Isian
-  - if params[:sp]
-    = link_to 'Uglify', params.except(:sp), class: 'btn'
-  - else
-    = link_to 'Prettify', params.merge(sp: true), class: 'btn'
+  -# KTOM REVIEW 4.5.1 | Edit problem details
   %table.table
     %tr
       %th No
@@ -18,21 +15,15 @@
     - @short_problems.each do |sp|
       %tr
         %td= sp.problem_no
-        - if params[:sp]
-          = latex_and_markdown :td, sp.statement
-        - else
-          %td.text-justify= sp.statement
+        -# KTOM REVIEW 4.5.1
+        = latex_and_markdown :td, sp.statement
         %td= sp.answer
         %td= sp.correct_score
         %td= sp.wrong_score
         %td= sp.empty_score
         %td= link_to 'Edit', [:edit, sp]
-        %td= link_to 'Hapus', sp, method: :delete,
-          data: { confirm: 'Apakah Anda yakin?' }
-  = link_to 'Hapus semua',
-    contest_short_problems_path(@contest),
-    data: { confirm: 'Apakah Anda yakin?' }, method: :delete, class: 'btn'
-
+        -# KTOM REVIEW 4.5.1
+        %td= button_to 'Hapus', sp, method: :delete
 %section
   %h3 Buat soal
   = form_for [@contest, @contest.short_problems.build],
@@ -44,8 +35,8 @@
     .form-group
       = f.label :statement, class: 'col-sm-2'
       .col-sm-10
-        = find_and_preserve do
-          = f.text_area :statement, class: 'form-control'
+        -# KTOM REVIEW 4.5.1
+        = f.text_area :statement, class: 'form-control'
     .form-group
       = f.label :answer, class: 'col-sm-2'
       .col-sm-4

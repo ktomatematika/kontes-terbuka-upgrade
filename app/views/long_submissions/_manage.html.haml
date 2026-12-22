@@ -1,7 +1,5 @@
 %div
   = link_to 'Lihat',
     long_submission_path(ls), class: 'btn', data: { turbolinks: false }
-  = link_to 'Buang',
-    long_submission_path(ls), class: 'btn',
-    method: :delete,
-    data: { confirm: 'Anda yakin ingin membuang jawaban?' }
+  -# KTOM REVIEW 4.5.2 | Upload submission pages
+  = button_to 'Buang', long_submission_path(ls), method: :delete, class: 'btn'
