@@ -14,8 +14,8 @@
 #  index_referrers_on_name  (name) UNIQUE
 #
 class Referrer < ActiveRecord::Base
-  has_paper_trail
 
+  # KTOM REVIEW 3.3.1 | Protect administrative changes
   # Associations
   has_many :users
 

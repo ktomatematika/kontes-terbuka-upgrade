@@ -3,14 +3,27 @@
 class Ability
   include CanCan::Ability
 
-  def initialize(user)
-    return if user.nil?
+  # KTOM REVIEW 3.3.3 | Evaluate permissions
+  def initialize(user, impersonating: false)
+    return unless user&.enabled? && user.verification.nil?
 
     user_abilities(user)
-
-    (%w[marker panitia] + Role.admins).each do |role|
-      __send__("#{role}_abilities", user) if user.has_cached_role? role, :any
+    if impersonating
+      cannot %i[change_password process_change_password], User
+      cannot %i[index create delete], UserNotification
     end
+    marker_abilities(user)
+    return unless user.global_role?(:panitia)
+
+    # KTOM REVIEW 3.3.3
+    panitia_abilities(user)
+    return if impersonating
+
+    can %i[summary admin download_problem_pdf download_reports], Contest
+    can %i[create edit update destroy image], AboutUser, user_id: user.id
+    problem_admin_abilities(user) if user.global_role?(:problem_admin) || user.global_role?(:admin)
+    marking_manager_abilities(user) if user.global_role?(:marking_manager)
+    admin_abilities(user) if user.global_role?(:admin)
   end
 
   private def user_abilities(user)
@@ -21,18 +34,22 @@ class Ability
   private def contest_related_user_abilities(user)
     can %i[show index], Contest
     can :download_results, Contest, result_released: true
-    can %i[show_rules accept_rules], Contest,
-        id: Contest.currently_in_contest.pluck(:id)
-    can %i[download_problem_pdf give_feedback feedback_submit], Contest,
-        id: user.user_contests.pluck(:contest_id)
-    can %i[create destroy download], LongSubmission,
-        user_contest_id: user.user_contests.in_time.pluck(:id),
-        long_problem_id: LongProblem.in_time.pluck(:id)
-    can %i[create_on_contest update], ShortSubmission,
-        user_contest_id: user.user_contests.in_time.pluck(:id),
-        short_problem_id: ShortProblem.in_time.pluck(:id)
-    can %i[new create], UserContest, user: user
-    can %i[new_on_contest create_on_contest], FeedbackAnswer
+    # KTOM REVIEW 3.3.3
+    can :download_problem_pdf, Contest do |contest|
+      user.user_contests.exists?(contest_id: contest.id)
+    end
+    can :update, ShortSubmission do |record|
+      eligible?(user, record.user_contest, record.short_problem)
+    end
+    can %i[create destroy download], LongSubmission do |record|
+      eligible?(user, record.user_contest, record.long_problem)
+    end
+    can %i[new create], UserContest, user_id: user.id
+  end
+
+  private def eligible?(user, entry, problem)
+    entry && problem && entry.user_id == user.id && entry.contest_id == problem.contest_id &&
+      entry.currently_in_contest? && problem.class.in_time.exists?(problem.id)
   end
 
   private def user_related_user_abilities(user)
@@ -43,24 +60,24 @@ class Ability
     can %i[index create delete], UserNotification, user_id: user.id
   end
 
-  private def marker_abilities(user)
-    long_problems = LongProblem.with_role(:marker, user).pluck(:id, :contest_id)
-    can :download_marking_scheme, Contest, id: long_problems.map(&:second)
-    can %i[download_submissions autofill upload_report mark],
-        LongProblem, id: long_problems.map(&:first)
-    can %i[mark submit_mark], LongSubmission,
-        long_problem_id: long_problems.map(&:first)
-    can :admin, Application
+  # KTOM REVIEW 3.3.3
+  private def panitia_abilities(_user)
+    can %i[index_full show_full show], User
   end
 
-  private def panitia_abilities(user)
-    can %i[summary admin
-           download_problem_pdf download_reports], Contest
-    can %i[index_full show_full show], User
-    can :download_on_contest, FeedbackAnswer
-    can %i[admin profile see_referrers], Application
-    can :download_certificates_data, UserContest
-    can %i[create edit update destroy], AboutUser, user_id: user.id
+  private def problem_admin_abilities(_user)
+    can %i[read_problems clear_short clear_long update_marking_scheme], Contest
+    can %i[create edit update destroy], [ShortProblem, LongProblem]
+  end
+
+  private def admin_abilities(_user)
+    can %i[mark autofill upload_report download_submissions], LongProblem
+    can :download_marking_scheme, Contest
+    can :manual_upload, LongSubmission
+    can :masq, Application
+    can %i[new create update edit destroy preview refresh send_certificates], Contest
+    can :manage, Role
+    can %i[edit update edit_credentials destroy], User
   end
 
   private def marking_manager_abilities(_user)
@@ -69,14 +86,22 @@ class Ability
     can %i[assign_markers create_marker remove_marker], Role
   end
 
-  private def problem_admin_abilities(_user)
-    can %i[admin read_problems destroy_short_probs
-           destroy_long_probs update_marking_scheme], Contest
-    can :manage, ShortProblem
-    can :manage, LongProblem
-  end
+  # KTOM REVIEW 3.3.3
+  private def marker_abilities(user)
+    ids = user.roles.filter_map do |role|
+      role.resource_id if role.name == 'marker' && role.resource_type == 'LongProblem'
+    end
+    return if ids.empty?
 
-  private def admin_abilities(_user)
-    can :manage, :all
+    # KTOM REVIEW 3.3.3
+    long_problems = LongProblem.where(id: ids).pluck(:id, :contest_id)
+    return if long_problems.empty?
+
+    can :admin, Application
+    can :download_marking_scheme, Contest, id: long_problems.map(&:second)
+    can %i[download_submissions autofill upload_report mark],
+        LongProblem, id: long_problems.map(&:first)
+    can %i[mark submit_mark], LongSubmission,
+        long_problem_id: long_problems.map(&:first)
   end
 end
