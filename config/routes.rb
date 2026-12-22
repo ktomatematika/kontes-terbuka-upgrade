@@ -63,7 +63,7 @@ Rails.application.routes.draw do
     %w[terms syarat ketentuan].each { |r| get "/#{r}", to: 'home#terms' }
     %w[contact kontak hubungi].each { |r| get "/#{r}", to: 'home#contact' }
 
-    delete 'referrers/reset', to: 'home#reset_referrers', as: :reset_referrers
+    delete 'referrers/reset', to: 'referrers#reset', as: :reset_referrers
     resources :users, only: %i[index new create show edit update destroy], constraints: { id: /\d+(?:-[a-zA-Z0-9]+)?/ } do
       resources :user_notifications, path: '/user-notifications',
                                      only: %i[index create] do

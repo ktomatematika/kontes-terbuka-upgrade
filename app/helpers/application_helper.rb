@@ -63,6 +63,13 @@ module ApplicationHelper
     end
   end
 
+  # Helper for home#admin to display koreksian
+  def list_of_problems(long_prob)
+    text = long_prob.to_s
+    text += ' (laporan sudah)' if long_prob.report_file_name.present?
+    link_to text, long_problem_temporary_markings_path(long_problem_id: long_prob.id)
+  end
+
   # Split text, while leaving delimiters intact.
   private def latex_split(text, delimiters)
     regex_string = '(' + delimiters.map { |i| Regexp.escape(i) }.join('|') + ')'

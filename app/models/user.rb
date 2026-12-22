@@ -42,31 +42,55 @@
 #  fk_rails_...  (status_id => statuses.id) ON DELETE => nullify
 #
 class User < ActiveRecord::Base
-  has_one :about_user, dependent: :destroy
-  has_many :user_contests
-  has_many :contests, through: :user_contests
   include UserPasswordVerification
   rolify before_add: :before_add_method
 
-  attr_accessor :password, :osn
-
-  belongs_to :province, optional: true
-  belongs_to :status, optional: true
-  belongs_to :color
-  belongs_to :referrer, optional: true
-  has_many :user_notifications
-  has_many :notifications, through: :user_notifications
-
+  # Callbacks
   before_validation(on: :create) do
     generate_token(:auth_token)
     generate_token(:verification)
-    self.timezone = province&.timezone || 'WIB'
+    self.timezone = province.nil? ? 'WIB' : province.timezone
   end
+
   before_validation { self.username = username&.downcase }
   before_save :encrypt_password, unless: -> { password.nil? }
   after_save :clear_password
   after_create { add_role(:veteran) if osn == '1' }
 
+  def global_role?(name)
+    roles.any? { |role| role.global? && role.name == name.to_s }
+  end
+
+  def before_add_method(role)
+    return if Role.admins.exclude?(role.name) || global_role?(:panitia)
+
+    raise 'User is not panitia! Run `User.find(your_id).add_role :panitia` first.'
+  end
+
+  # Associations
+  belongs_to :province, optional: true
+  belongs_to :status, optional: true
+  belongs_to :color
+  belongs_to :referrer, optional: true
+
+  has_many :user_contests
+  has_many :long_submissions, through: :user_contests
+  has_many :long_problems, through: :user_contests
+  has_many :submission_pages, through: :user_contests
+  has_many :contests, through: :user_contests
+
+  has_many :temporary_markings
+  has_many :marked_long_submissions, through: :temporary_markings,
+                                     source: :long_submission
+
+  has_many :user_notifications
+  has_many :notifications, through: :user_notifications
+
+  has_many :point_transactions
+
+  has_one :about_user, dependent: :destroy
+
+  # Validations
   validates :username, length: { in: 6..20 }, uniqueness: true,
                        format: { with: /\A[a-zA-Z0-9]+\z/ }
   validates :email, uniqueness: true, format: { with: /\A[^@\s]+@[^@\s]+\z/ }
@@ -82,29 +106,34 @@ class User < ActiveRecord::Base
   validates :password_confirmation, presence: true, if: :setting_password?
   validate { errors.add(:password, 'maksimal 72 byte') if password && (!password.is_a?(String) || password.bytesize > 72) }
 
-  def global_role?(name)
-    roles.any? { |role| role.global? && role.name == name.to_s }
-  end
-
-  def before_add_method(role)
-    return if Role.admins.exclude?(role.name) || global_role?(:panitia)
-
-    raise 'User is not panitia! Run `User.find(your_id).add_role :panitia` first.'
-  end
-
+  # NOTE: This needs to come before the validation.
   def self.time_zone_set
     %w[WIB WITA WIT]
   end
 
   validates :timezone, presence: true,
-                       inclusion: { in: time_zone_set, message: 'Zona waktu tidak tersedia' }
+                       inclusion: {
+                         in: time_zone_set,
+                         message: 'Zona waktu tidak tersedia'
+                       }
 
+  # Other ActiveRecord
+  attr_accessor :password
+  attr_accessor :osn
+
+  # Display methods
   def to_s
     username
   end
 
   def to_param
     "#{id}-#{username.downcase}"
+  end
+
+  # Other methods
+
+  def point
+    PointTransaction.where(user: self).sum(:point)
   end
 
   def self.get_user(username_or_email)
@@ -115,11 +144,5 @@ class User < ActiveRecord::Base
 
   private def setting_password?
     new_record? || !password.nil?
-  end
-
-  has_many :point_transactions
-
-  def point
-    point_transactions.sum(:point)
   end
 end

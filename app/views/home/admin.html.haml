@@ -1,5 +1,16 @@
 .container
-  %h1 Admin
+  %h1 Halaman Admin
+  - if can? :create, Contest
+    = link_to 'Kontes Baru', new_contest_path, class: 'btn'
+
+  - if can? :manage, Role
+    = link_to 'Manage Roles', roles_path, class: 'btn'
+
+  - if can? :manual_upload, LongSubmission
+    = link_to 'New LongSubmission', new_long_submission_path, class: 'btn'
+
+  = button_to 'Remove "Lainnya" Referrers', reset_referrers_path, method: :delete, data: { confirm: 'Reset Lainnya?' }
+
   - if can? :masq, Application
     = form_tag masq_path, class: 'form-horizontal' do
       .form-group
@@ -9,15 +20,26 @@
         .col-sm-2
           = submit_tag 'Masq', class: 'btn'
   .clearfix
-  %h2 Referrer
-  - User.joins(:referrer).group('referrers.name').count.each do |name, count|
-    %p= "#{name} (#{count})"
-  = button_to 'Reset Lainnya', reset_referrers_path, method: :delete, data: { confirm: 'Reset Lainnya?' }
-  = link_to 'New LongSubmission', new_long_submission_path, class: 'btn' if can?(:manual_upload, LongSubmission)
-  %h2 Daftar Panitia
-  - User.joins(:roles).merge(Role.global.where(name: 'panitia')).order(:username).each do |person|
-    %p= link_to person.username, user_path(person)
-  %h2 Koreksian
-  - LongProblem.includes(:contest).order(contest_id: :desc, problem_no: :asc).each do |problem|
-    - if can?(:mark, problem)
-      %p= link_to "#{problem.contest.name} — #{problem.problem_no}", long_problem_long_submissions_path(problem)
+
+  - unless @long_problems.empty?
+    %h2 Koreksian
+    %ul
+      - @long_problems.each do |lp|
+        %li= list_of_problems(lp)
+
+  - if current_user.global_role? :panitia
+    %h2 Daftar Panitia
+    %table.table.table-condensed.table-hover
+      %thead
+        = create_data_row(['Username', 'Nama Lengkap'], 'th')
+
+      %tbody
+        - @panitia.each do |p|
+          = create_data_row([p.username, p.fullname], 'td',
+                            class: 'clickable-row', 'data-link' => user_path(p))
+
+  - if can? :masq, Application
+    %h2 Data Referrer
+    %ul
+    - @referrers.each do |r|
+      %li Dari #{r}: #{r.count}

@@ -44,6 +44,23 @@ class UsersController < ApplicationController
     head :forbidden
   end
 
+  def show
+    return head :not_acceptable unless request.format.html?
+
+    user_contests_processed = UserContest.from(UserContest.processed, :user_contests)
+    @user_contests = user_contests_processed.joins(:contest).order(contest_id: :desc)
+                                            .where(contests: { result_released: true },
+                                                   user: @user)
+                                            .paginate(page: profile_page(:page_history), per_page: 20)
+    return unless can? :show_full, @user
+
+    @point_transactions = PointTransaction.where(user: @user)
+                                          .paginate(
+                                            page: profile_page(:page_transactions),
+                                            per_page: 5
+                                          ).order(created_at: :desc)
+  end
+
   def index
     authorize! :index, User
     authorize! :index_full, User if params[:hide_disabled]
@@ -52,27 +69,22 @@ class UsersController < ApplicationController
     params[:search] = '' unless params[:search].is_a?(String) && params[:search].valid_encoding?
     page = params[:page].to_s
     params[:page] = page.match?(/\A-?\d{1,9}\z/) ? [page.to_i.abs, 1].max : 1
-    @users = User.where(enabled: true)
-                 .where("username LIKE '%' || ? || '%' OR fullname ILIKE '%' || ? || '%'",
-                        params[:search].downcase, params[:search])
-                 .paginate(page: params[:page], per_page: 50)
+    begin
+      search_downcased = params[:search].downcase
+    rescue ArgumentError
+      search_downcased = ''
+    end
+
+    params[:search] ||= ''
+    @users = User.where("username LIKE '%' || ? || '%' OR " \
+                        "fullname ILIKE '%' || ? || '%'",
+                        search_downcased, params[:search])
+                 .paginate(page: params[:page].to_i.abs, per_page: 50)
                  .order(:username)
                  .includes(:province, :status, :roles)
+    @users = @users.where(enabled: true)
   rescue CanCan::AccessDenied
     head :forbidden
-  end
-
-  def show
-    return head :not_acceptable unless request.format.html?
-
-    @user_contests = UserContest.from(UserContest.processed, :user_contests)
-                                .joins(:contest).where(user: @user, contests: { result_released: true })
-                                .preload(:contest).order(contest_id: :desc)
-                                .paginate(page: profile_page(:page_history), per_page: 20)
-    return unless can?(:show_full, @user)
-
-    @point_transactions = @user.point_transactions.order(created_at: :desc, id: :desc)
-                               .paginate(page: profile_page(:page_transactions), per_page: 5)
   end
 
   private def profile_page(key)

@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 class HomeController < ApplicationController
   include AdminChanges
   skip_before_action :require_login, only: %i[privacy terms contact portrait faq book donate about]
@@ -18,9 +20,42 @@ class HomeController < ApplicationController
     end
   end
 
+  def admin
+    authorize! :masq, Application
+    Ajat.info "app_admin|uid:#{current_user.id}|uname:#{current_user}"
+
+    # TODO: Henry akan membereskan query n+1 ini.
+    @all_lp = LongProblem.joins(:contest).order('contests.result_time DESC, long_problems.problem_no ASC')
+    @long_problems = @all_lp.includes(:contest).select do |lp|
+      can? :mark, lp
+    end
+
+    @panitia = User.joins(:roles).merge(Role.global.where(name: 'panitia')).order(:username)
+
+    @referrers = Referrer.find_by_sql('SELECT name, ' \
+                                      'COUNT(*) AS count FROM users ' \
+                                      'INNER JOIN referrers ON ' \
+                                      'users.referrer_id = referrers.id ' \
+                                      'GROUP BY name')
+  end
+
+  def about
+    about_users = AboutUser.joins(:user).where(users: { enabled: true, verification: nil }).order('RANDOM()')
+    @team = about_users.reject(&:is_alumni)
+    @alumni = about_users.select(&:is_alumni)
+  end
+
   def faq; end
-  def donate; end
+
   def book; end
+
+  def donate; end
+
+  def privacy; end
+
+  def terms; end
+
+  def contact; end
 
   def portrait
     profile = AboutUser.joins(:user).where(users: { enabled: true, verification: nil }).find(params[:id])
@@ -28,27 +63,6 @@ class HomeController < ApplicationController
     return head :not_found unless path&.file?
 
     send_file path.to_s, type: 'image/png', disposition: 'inline'
-  end
-
-  def about
-    @alumni, @team = AboutUser.joins(:user).where(users: { enabled: true, verification: nil })
-                              .order(:name).partition(&:is_alumni)
-  end
-
-  def privacy; end
-  def terms; end
-  def contact; end
-
-  def admin
-    authorize! :masq, Application
-  end
-
-  def reset_referrers
-    as_admin do
-      User.where(referrer: Referrer.find_by!(name: 'Lainnya')).update_all(referrer_id: nil)
-      audit_change('reset_referrers', nil, 'success')
-    end
-    redirect_to admin_path, notice: 'Lainnya dibuang semua!'
   end
 
   def masq

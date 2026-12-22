@@ -10,25 +10,7 @@
           = button_to 'Hapus', user_about_user_path(@user), method: :delete
         = link_to 'Profil panitia', edit_user_about_user_path(@user)
     .col-sm-7
-      #history
-        %h2 Riwayat Kontes
-        = paginate @user_contests, 'page_history'
-        .table-responsive
-          %table.table.table-hover#contest-history
-            %thead
-              %tr
-                %th Kontes
-                - if can?(:show_full, @user)
-                  %th Nilai
-                %th Penghargaan
-            %tbody
-              - @user_contests.each do |entry|
-                %tr{ class: entry.award.downcase }
-                  %td= link_to entry.contest.name, contest_path(entry.contest)
-                  - if can?(:show_full, @user)
-                    %td= "#{entry.total_mark}/#{entry.contest.max_score}"
-                  %td= entry.award
-      - if can?(:show_full, @user)
-        = render 'show_transactions'
+      = render 'show_history'
+      = render 'show_transactions' if can? :show_full, @user
   - if can?(:destroy, @user) && @user != current_user && !@user.global_role?(:admin) && !@user.user_contests.exists? && !@user.point_transactions.exists?
     = button_to 'Hapus akun', user_path(@user), method: :delete, data: { confirm: 'Hapus akun?' }
