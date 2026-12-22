@@ -32,15 +32,20 @@ module ContestAttributes
   end
 
   def results
-    scores.select { 'RANK() OVER(ORDER BY marks.total_mark DESC) AS rank' }
+    # KTOM REVIEW 3.6.1 | Calculate results and points
+    ranked = scores.select('RANK() OVER(ORDER BY marks.total_mark DESC) AS rank')
+    UserContest.from(ranked, :user_contests).order(:rank, :id)
   end
 
   # This method generates an array containing the number of people getting
   # a certain total score, excluding veterans.
   def array_of_scores
     res = Array.new(max_score + 1).fill(0)
-    scores.includes(user: :roles).find_each do |uc|
-      res[uc.total_mark] += 1 unless uc.user.has_cached_role?(:veteran)
+    # KTOM REVIEW 3.6.1
+    scores.unscope(:order).includes(user: :roles).find_each do |uc|
+      next if uc.total_mark.negative?
+
+      res[uc.total_mark] += 1 unless uc.user.global_role?(:veteran)
     end
     res
   end
@@ -56,7 +61,8 @@ module ContestAttributes
     end
 
     feedback_questions.each do |fq|
-      hash[fq.id] = '' if hash[fq.id].nil?
+      # KTOM REVIEW 3.6.1
+      hash.each_value { |h| h[fq.id] = nil unless h.key?(fq.id) }
     end
 
     [].tap do |res|
@@ -72,15 +78,9 @@ module ContestAttributes
     filtered_query = user_contests.processed
 
     feedback_questions.each do |fq|
-      filtered_query =
-        filtered_query
-        .joins do
-          UserContest.include_feedback_answers(fq.id)
-                     .as("feedback_answers_#{fq.id}")
-                     .on do
-                       id == __send__("feedback_answers_#{fq.id}").id
-                     end
-        end
+      # KTOM REVIEW 3.6.1
+      answers = UserContest.include_feedback_answers(fq.id)
+      filtered_query = filtered_query.where(id: answers.reselect(:id))
     end
     filtered_query
   end
@@ -95,17 +95,14 @@ module ContestAttributes
   end
 
   private def scores
-    filtered_query = user_contests.processed.order { marks.total_mark.desc }
+    # KTOM REVIEW 3.6.1
+    filtered_query = user_contests.processed.order('marks.total_mark DESC')
 
     long_problems.each do |l|
-      joined = filtered_query.joins do
-        UserContest.include_long_problem_marks(l.id)
-                   .as("long_problem_marks_#{l.id}")
-                   .on { id == __send__("long_problem_marks_#{l.id}").id }.outer
-      end
-      filtered_query = joined.select do
-        __send__("long_problem_marks_#{l.id}").__send__("problem_no_#{l.id}")
-      end
+      marks = UserContest.include_long_problem_marks(l.id)
+      joined = filtered_query.joins("LEFT JOIN (#{marks.to_sql}) long_problem_marks_#{l.id} " \
+                                    "ON user_contests.id = long_problem_marks_#{l.id}.id")
+      filtered_query = joined.select("long_problem_marks_#{l.id}.problem_no_#{l.id}")
     end
     filtered_query
   end

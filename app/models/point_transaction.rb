@@ -20,8 +20,8 @@
 #  fk_rails_...  (user_id => users.id) ON DELETE => cascade
 #
 class PointTransaction < ActiveRecord::Base
-  has_paper_trail
 
+  # KTOM REVIEW 3.6.1 | Calculate results and points
   # Associations
   belongs_to :user
 end

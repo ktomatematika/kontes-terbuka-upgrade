@@ -19,14 +19,15 @@
 #  fk_rails_...  (contest_id => contests.id) ON DELETE => cascade
 #
 class FeedbackQuestion < ActiveRecord::Base
-  has_paper_trail
+  # KTOM REVIEW 3.6.2 | Maintain feedback questions
+  validates :question, presence: true
 
   # Associations
   belongs_to :contest
-
   has_many :feedback_answers
-  has_many :users, through: :feedback_answers
 
+
+  # KTOM REVIEW 3.6.2
   # Display methods
   def to_s
     question

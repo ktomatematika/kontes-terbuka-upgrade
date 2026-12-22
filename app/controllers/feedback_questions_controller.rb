@@ -1,13 +1,20 @@
 # frozen_string_literal: true
 
 class FeedbackQuestionsController < ApplicationController
-  load_and_authorize_resource
-
-  contest_actions = %i[create destroy_on_contest copy_across_contests]
-  before_action :load_contest, except: contest_actions
+  # KTOM REVIEW 3.6.2 | Maintain feedback questions
+  around_action :load_contest
+  before_action :require_editable
+  before_action :load_question, only: %i[edit update destroy]
+  rescue_from CanCan::AccessDenied do
+    head :forbidden
+  end
+  rescue_from ActiveRecord::RecordInvalid do
+    head :unprocessable_entity
+  end
 
   def create
-    @contest.feedback_questions.create(feedback_question_params)
+    # KTOM REVIEW 3.6.2
+    @contest.feedback_questions.create!(feedback_question_params)
     redirect_to admin_contest_path @contest
   end
 
@@ -23,14 +30,20 @@ class FeedbackQuestionsController < ApplicationController
     if @feedback_question.update(feedback_question_params)
       redirect_to admin_contest_path @contest
     else
-      render 'edit', alert: 'FQ gagal diupdate!'
+      # KTOM REVIEW 3.6.2
+      flash.now[:alert] = 'FQ gagal diupdate!'
+      render 'edit', status: :unprocessable_entity
     end
   end
 
   def copy_across_contests
-    Contest.find(params[:other_contest_id]).feedback_questions.pluck(:question)
+    # KTOM REVIEW 3.6.2
+    source = Contest.find(params[:other_contest_id])
+    return head :unprocessable_entity if source == @contest
+
+    source.feedback_questions.pluck(:question)
            .each do |q|
-      FeedbackQuestion.create(contest: @contest, question: q)
+      FeedbackQuestion.find_or_create_by!(contest: @contest, question: q)
     end
     redirect_to admin_contest_path(@contest), notice: 'FQ berhasil dicopy!'
   end
@@ -46,6 +59,17 @@ class FeedbackQuestionsController < ApplicationController
   end
 
   private def load_contest
-    @contest = @feedback_question.contest
+    # KTOM REVIEW 3.6.2
+    @contest = Contest.find(params[:contest_id])
+    authorize! :update, @contest
+    @contest.with_lock { yield }
+  end
+
+  private def require_editable
+    head :conflict if @contest.feedback_locked?
+  end
+
+  private def load_question
+    @feedback_question = @contest.feedback_questions.find(params[:id])
   end
 end
