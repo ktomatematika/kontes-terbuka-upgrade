@@ -139,7 +139,8 @@ class User < ActiveRecord::Base
   def self.get_user(username_or_email)
     return unless username_or_email.is_a?(String) && username_or_email.present?
 
-    find_by(username: username_or_email.downcase) || find_by(email: username_or_email)
+    User.find_by('LOWER(username) = ? OR email = ?', username_or_email.downcase,
+                 username_or_email)
   end
 
   private def setting_password?

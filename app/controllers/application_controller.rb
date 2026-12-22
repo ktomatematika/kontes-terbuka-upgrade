@@ -86,7 +86,7 @@ class ApplicationController < ActionController::Base
   end
 
   private def set_color
-    color_data = current_user&.color&.name
+    color_data = current_user.nil? ? nil : current_user.color.name
 
     possible_colors = %w[Merah Hijau Biru Kuning]
 
@@ -101,10 +101,15 @@ class ApplicationController < ActionController::Base
   end
 
   private def set_timezone
-    zone = case current_user&.timezone
-           when 'WITA' then TZInfo::Timezone.get('Asia/Makassar')
-           when 'WIT' then TZInfo::Timezone.get('Asia/Jayapura')
-           else TZInfo::Timezone.get('Asia/Jakarta')
+    zone = if current_user.nil?
+             TZInfo::Timezone.get('Asia/Jakarta')
+           else
+             case current_user.timezone
+             when 'WIB' then TZInfo::Timezone.get('Asia/Jakarta')
+             when 'WITA' then TZInfo::Timezone.get('Asia/Makassar')
+             when 'WIT' then TZInfo::Timezone.get('Asia/Jayapura')
+             else TZInfo::Timezone.get('Asia/Jakarta')
+             end
            end
     Time.use_zone(zone) { yield }
   end

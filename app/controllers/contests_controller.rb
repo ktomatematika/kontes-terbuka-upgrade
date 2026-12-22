@@ -74,8 +74,8 @@ class ContestsController < ApplicationController
     fields = params.require(:contest)
     saved = @contest.with_lock do
       if admin
-        @contest.assign_attributes(contest_params.merge(fields.permit(:result_released)))
-        next false unless @contest.save
+        next false unless @contest.update(contest_params.merge(fields.permit(:result_released)))
+
         @contest.store_file(:problem_pdf, fields[:problem_pdf], %w[application/pdf]) if fields[:problem_pdf]
       elsif fields.keys != ['marking_scheme']
         raise CanCan::AccessDenied
@@ -117,8 +117,9 @@ class ContestsController < ApplicationController
   end
 
   def read_problems
-    reader = TexReader.new(@contest, params[:answers].to_s.split(','), params[:problem_tex])
-    reader.run(compile_only: params[:compile_only] == '1')
+    t = TexReader.new(@contest, params[:answers].to_s.split(','),
+                      params[:problem_tex])
+    t.run(compile_only: params[:compile_only] == '1')
     redirect_to admin_contest_path(@contest), notice: 'TeX berhasil dibaca!'
   end
 
@@ -131,8 +132,8 @@ class ContestsController < ApplicationController
   end
 
   def download_results
-    send_data @contest.refresh_results_pdf, type: 'application/pdf',
-              disposition: 'inline', filename: "hasil-#{@contest.id}.pdf"
+    send_data @contest.refresh_results_pdf, disposition: :inline,
+              filename: "Hasil #{@contest}.pdf", type: 'application/pdf'
   end
 
   def refresh
@@ -162,8 +163,10 @@ class ContestsController < ApplicationController
   end
 
   private def contest_params
-    params.require(:contest).permit(:name, :start_time, :end_time, :result_time, :feedback_time,
-                                    :gold_cutoff, :silver_cutoff, :bronze_cutoff, :book_promo, :timer, :rule)
+    permit_array = %i[name start_time end_time result_time
+                      feedback_time gold_cutoff silver_cutoff
+                      bronze_cutoff book_promo timer rule]
+    params.require(:contest).permit(permit_array)
   end
 
   private def grab_problems

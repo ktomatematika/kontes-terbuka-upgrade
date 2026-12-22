@@ -55,7 +55,8 @@ class LongProblemsController < ApplicationController
     @long_problem.with_lock do
       @long_problem.store_file(:report, report_params[:report], %w[application/pdf application/zip])
     end
-    redirect_to long_problem_long_submissions_path(@long_problem), notice: 'Laporan telah diupload!'
+    flash[:notice] = 'Laporan telah diupload!'
+    redirect_to long_problem_long_submissions_path(@long_problem)
   rescue PrivateFiles::Invalid
     head :unprocessable_entity
   end
@@ -75,8 +76,8 @@ class LongProblemsController < ApplicationController
   private def long_problem_params
     allowed = params.require(:long_problem).permit(:problem_no, :statement, :start_time, :end_time,
                                                      :max_score)
-    %i[start_time end_time].each do |field|
-      allowed[field] = nil if params[:long_problem]["#{field}_is_nil"] == '1'
+    %i[start_time end_time].each do |param|
+      allowed[param] = nil if params[:long_problem]["#{param}_is_nil"] == '1'
     end
     allowed
   end

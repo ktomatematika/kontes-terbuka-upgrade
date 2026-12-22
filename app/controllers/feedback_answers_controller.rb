@@ -25,7 +25,8 @@ class FeedbackAnswersController < ApplicationController
         q = @contest.feedback_questions.find(qn_id)
         next if answer.empty?
 
-        fa = FeedbackAnswer.find_or_initialize_by(feedback_question_id: q.id, user_contest: uc)
+        fa = FeedbackAnswer.find_or_initialize_by(feedback_question_id: q.id,
+                                                    user_contest: uc)
         fa.update!(answer: answer)
       end
     end

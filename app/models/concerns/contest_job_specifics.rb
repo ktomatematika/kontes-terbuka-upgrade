@@ -28,8 +28,12 @@ module ContestJobSpecifics
     end.join("\n")
 
     User.joins(:roles).merge(Role.global.where(name: 'problem_admin')).where(enabled: true).each do |user|
-      Mailgun.send_message(self, user, 'answers', { 'subject' => 'Jawaban Terbanyak', 'text' => '#{answers}' },
-                                        { 'answers' => answers })
+      Mailgun.send_message(self, user, 'answers',
+                           { 'subject' => 'Jawaban Terbanyak',
+                             'text' => 'Berikut ini jawaban terbanyak di kontes ' \
+                                       'ini, mohon dibandingkan dan dicek ulang ' \
+                                       "bila jawaban aslinya beda.\n" + '#{answers}' },
+                           { 'answers' => answers })
     end
   end
 

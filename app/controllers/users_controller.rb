@@ -11,19 +11,26 @@ class UsersController < ApplicationController
   rate_limit to: 15, within: 1.minute, only: %i[create process_forgot_password], name: 'delivery'
 
   def new
-    redirect_to current_user ? root_path : sign_users_path(anchor: 'register')
+    if current_user.nil?
+      redirect_to sign_users_path(anchor: 'register')
+    else
+      redirect_to root_path
+    end
   end
 
   def create
-    @user = User.new(user_params)
-    if local_registration? && @user.save
-      @user.send_verify_email
-      redirect_to sign_users_path(anchor: 'login'), notice: 'Registrasi berhasil! Sekarang, lakukan verifikasi dengan membuka link yang telah kami berikan di email Anda.'
+    user = User.new(user_params)
+
+    if local_registration? && user.save
+      user.send_verify_email
+      redirect_to sign_users_path(anchor: 'login'), notice: 'Registrasi berhasil! ' \
+        'Sekarang, lakukan verifikasi dengan membuka link yang telah ' \
+        'kami berikan di email Anda.'
     else
-      registration_failed
+      registration_failed(user)
     end
   rescue ActiveRecord::RecordNotUnique
-    registration_failed
+    registration_failed(user)
   end
 
   def destroy
@@ -96,13 +103,18 @@ class UsersController < ApplicationController
 
   def update
     admin = can?(:edit_credentials, @user)
+    prms = if admin
+             user_edit_params
+           else
+             user_edit_noncredentials_params
+           end
     saved = if admin
               as_admin do
                 @user.lock!
-                @user.update_by_admin(user_edit_params)
+                @user.update_by_admin(prms)
               end
             else
-              @user.update(user_edit_noncredentials_params)
+              @user.update(prms)
             end
     audit_change('account_update', @user, saved ? 'success' : 'rejected') if admin
     if saved
@@ -160,23 +172,28 @@ class UsersController < ApplicationController
     (Rails.env.development? || Rails.env.test?) && params[:recaptcha] == 'local'
   end
 
-  def registration_failed
+  def registration_failed(user)
+    @user = user
     flash.now[:alert] = 'Terdapat kesalahan dalam registrasi. Periksa kembali data Anda.'
     render 'welcome/sign', status: 422
   end
 
-  def user_params
-    params.require(:user).permit(:username, :email, :password, :password_confirmation,
-                                 :fullname, :province_id, :status_id, :color_id, :school,
-                                 :referrer_id, :terms_of_service, :osn)
+  private def user_params
+    params.require(:user).permit(:username, :email, :password,
+                                 :password_confirmation, :fullname,
+                                 :province_id, :status_id, :color_id,
+                                 :school, :referrer_id, :terms_of_service,
+                                 :osn)
   end
 
-  def user_edit_params
-    params.require(:user).permit(:username, :email, :timezone, :fullname,
-                                 :province_id, :status_id, :color_id, :school)
+  private def user_edit_params
+    params.require(:user).permit(:username, :email, :timezone,
+                                 :fullname, :province_id, :status_id, :color_id,
+                                 :school)
   end
 
-  def user_edit_noncredentials_params
-    params.require(:user).permit(:timezone, :fullname, :province_id, :status_id, :color_id, :school)
+  private def user_edit_noncredentials_params
+    params.require(:user).permit(:timezone, :fullname, :province_id,
+                                 :status_id, :color_id, :school)
   end
 end

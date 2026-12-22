@@ -7,7 +7,10 @@ class Ability
     return unless user&.enabled? && user.verification.nil?
 
     user_abilities(user)
-    cannot %i[change_password process_change_password], User if impersonating
+    if impersonating
+      cannot %i[change_password process_change_password], User
+      cannot %i[index create delete], UserNotification
+    end
     marker_abilities(user)
     return unless user.global_role?(:panitia)
 
@@ -51,6 +54,7 @@ class Ability
     can :index, User
     can %i[show_full edit update change_password process_change_password
            referrer_update], User, id: user.id
+    can %i[index create delete], UserNotification, user_id: user.id
   end
 
   private def panitia_abilities(_user)
@@ -73,9 +77,8 @@ class Ability
   end
 
   private def marking_manager_abilities(_user)
-    can %i[mark download_submissions], LongProblem
-    can :download_marking_scheme, Contest
-    can :preview, Contest
+    can %i[preview download_marking_scheme], Contest
+    can %i[download_submissions mark], LongProblem
     can %i[assign_markers create_marker remove_marker], Role
   end
 
@@ -83,14 +86,16 @@ class Ability
     ids = user.roles.filter_map do |role|
       role.resource_id if role.name == 'marker' && role.resource_type == 'LongProblem'
     end
-    return if ids.empty? || !defined?(LongProblem)
+    return if ids.empty?
 
-    problems = LongProblem.where(id: ids).pluck(:id, :contest_id)
-    return if problems.empty?
+    long_problems = LongProblem.where(id: ids).pluck(:id, :contest_id)
+    return if long_problems.empty?
 
     can :admin, Application
-    can :download_marking_scheme, Contest, id: problems.map(&:second) if defined?(Contest)
-    can %i[download_submissions autofill upload_report mark], LongProblem, id: problems.map(&:first)
-    can %i[mark submit_mark], LongSubmission, long_problem_id: problems.map(&:first) if defined?(LongSubmission)
+    can :download_marking_scheme, Contest, id: long_problems.map(&:second)
+    can %i[download_submissions autofill upload_report mark],
+        LongProblem, id: long_problems.map(&:first)
+    can %i[mark submit_mark], LongSubmission,
+        long_problem_id: long_problems.map(&:first)
   end
 end

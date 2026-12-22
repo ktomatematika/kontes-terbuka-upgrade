@@ -31,8 +31,8 @@ module UserPasswordVerification
 
   def enable
     update!(enabled: true, verification: nil)
-    Notification.find_each do |notification|
-      user_notifications.find_or_create_by!(notification: notification)
+    Notification.find_each do |n|
+      UserNotification.find_or_create_by!(user: self, notification: n)
     end
   end
 

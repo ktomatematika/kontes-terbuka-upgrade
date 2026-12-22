@@ -3,8 +3,7 @@
 class UserContestsController < ApplicationController
   before_action only: %i[new create] do
     @contest = Contest.find(params[:contest_id])
-    @user_contest = UserContest.find_or_initialize_by(contest: @contest, user: current_user)
-    authorize! action_name.to_sym, @user_contest
+    authorize! action_name.to_sym, UserContest.new(contest: @contest, user: current_user)
     head :forbidden unless @contest.currently_in_contest?
   end
 
@@ -12,7 +11,10 @@ class UserContestsController < ApplicationController
     head :forbidden
   end
 
-  def new; end
+  def new
+    @user_contest = UserContest.find_or_initialize_by(contest: @contest,
+                                                      user: current_user)
+  end
 
   def create
     UserContest.find_or_create_by!(user: current_user, contest: @contest)

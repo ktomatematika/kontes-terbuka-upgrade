@@ -14,16 +14,17 @@ module ContestFiles
   end
 
   def refresh_results_pdf
+    contest = self
     html = ApplicationController.render(template: results_template, formats: [:html],
-                                        locals: { contest: self }, layout: false)
-    data = render_pdf(html)
+                                        locals: { contest: contest }, layout: false)
+    pdf = render_pdf(html)
     FileUtils.mkdir_p(results_location.dirname, mode: 0o700)
     Tempfile.create('results', results_location.dirname, binmode: true) do |file|
-      file.write(data)
+      file.write(pdf)
       file.close
       File.rename(file.path, results_location)
     end
-    data
+    pdf
   end
 
   def render_pdf(html)

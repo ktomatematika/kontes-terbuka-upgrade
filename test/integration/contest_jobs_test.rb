@@ -52,6 +52,16 @@ class ContestJobsTest < ActionDispatch::IntegrationTest
     @root.glob('outbox/*/*.json').map { |path| JSON.parse(path.read) }
   end
 
+  test 'most answers keeps the original review instructions in local mail' do
+    @user.add_role(:panitia)
+    @user.add_role(:problem_admin)
+    @contest.short_problems.create!(problem_no: 1, statement: 'Question', answer: '5')
+    @contest.send_most_answers
+    message = captures.find { |mail| mail['subject'] == 'Jawaban Terbanyak' }
+    assert_equal @user.email, message.fetch('to')
+    assert_includes message.fetch('text'), "Berikut ini jawaban terbanyak di kontes ini, mohon dibandingkan dan dicek ulang bila jawaban aslinya beda.\nNo. 1:"
+  end
+
   test 'publication mail, local PDFs, full feedback and duplicate prevention' do
     publish
     @entry.feedback_answers.create!(feedback_question: @question, answer: 'Ya')

@@ -7,7 +7,7 @@ class ShortSubmissionsController < ApplicationController
 
   def create_on_contest
     @contest = Contest.find(params[:contest_id])
-    uc = current_user.user_contests.find_by!(contest: @contest)
+    uc = UserContest.find_by!(user: current_user, contest: @contest)
     uc.with_lock do
       raise CanCan::AccessDenied unless uc.currently_in_contest?
 
@@ -16,7 +16,8 @@ class ShortSubmissionsController < ApplicationController
         raise CanCan::AccessDenied unless answer.is_a?(String)
 
         problem = @contest.short_problems.find(prob_id)
-        ss = uc.short_submissions.find_or_initialize_by(short_problem: problem)
+        ss = ShortSubmission.find_or_initialize_by(short_problem_id: problem.id,
+                                                   user_contest: uc)
         authorize! :update, ss
         ss.update!(answer: answer)
       end

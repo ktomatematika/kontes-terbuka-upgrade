@@ -4,6 +4,17 @@ require_relative '../support/account_examples'
 class AbilityTest < ActiveSupport::TestCase
   include AccountExamples
 
+  test 'notification changes require the owner outside impersonation' do
+    owner = member
+    peer = member('Second01')
+    subscription = UserNotification.new(user: owner)
+    %i[index create delete].each do |action|
+      assert Ability.new(owner).can?(action, subscription)
+      refute Ability.new(peer).can?(action, subscription)
+      refute Ability.new(owner, impersonating: true).can?(action, subscription)
+    end
+  end
+
   test 'only an active owner can manage their profile' do
     owner = member
     peer = member('Second01')

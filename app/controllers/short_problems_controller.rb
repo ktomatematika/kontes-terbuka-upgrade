@@ -52,8 +52,8 @@ class ShortProblemsController < ApplicationController
   private def short_problem_params
     allowed = params.require(:short_problem).permit(:problem_no, :statement, :start_time, :end_time,
                                                      :answer, :correct_score, :wrong_score, :empty_score)
-    %i[start_time end_time].each do |field|
-      allowed[field] = nil if params[:short_problem]["#{field}_is_nil"] == '1'
+    %i[start_time end_time].each do |param|
+      allowed[param] = nil if params[:short_problem]["#{param}_is_nil"] == '1'
     end
     allowed
   end

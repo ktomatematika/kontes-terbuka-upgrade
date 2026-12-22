@@ -27,10 +27,14 @@ module ContestJobs
 
   private def prepare_emails
     [['contest_starting', start_time], ['contest_ending', end_time],
-     ['feedback_ending', feedback_time], ['contest_started', start_time]].each do |event|
+     ['feedback_ending', feedback_time]].each do |event|
       Notification.where(event: event.first).find_each do |n|
         ContestJob.enqueue(self, 'notify', event.second - n.seconds.to_i, n.id)
       end
+    end
+
+    Notification.where(event: 'contest_started').find_each do |n|
+      ContestJob.enqueue(self, 'notify', start_time, n.id)
     end
   end
 
@@ -51,11 +55,18 @@ module ContestJobs
   end
 
   private def backup_files
-    7.times { |i| ContestJob.enqueue(self, 'backup', end_time - (2 * i).hours) }
-    day = end_time - 1.day
-    while day > [start_time, Time.current].max
-      ContestJob.enqueue(self, 'backup', day)
-      day -= 1.day
+    # Backup on end_time - 0, 2, 4, 6, 8, 10, 12 hours
+    7.times do |i|
+      ContestJob.enqueue(self, 'backup', end_time - (2 * i).hours)
+    end
+
+    # Backup on end_time - 1, 2, ... days until contest starts
+    day = 1
+    loop do
+      break if end_time - day.days <= [start_time, Time.current].max
+
+      ContestJob.enqueue(self, 'backup', end_time - day.days)
+      day += 1
     end
   end
 end

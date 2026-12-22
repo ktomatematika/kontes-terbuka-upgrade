@@ -5,14 +5,15 @@ module UserPasswordController
 
   def verify
     activated = User.transaction do
-      user = User.lock.find_by(enabled: false, verification: params.fetch(:verification))
-      next false unless user && !user.verification_expired?
+      u = User.lock.find_by(enabled: false, verification: params.fetch(:verification))
+      next false unless u && !u.verification_expired?
 
-      user.enable
+      u.enable
       true
     end
     if activated
-      redirect_to login_users_path, notice: 'Verifikasi berhasil! Silakan login.'
+      redirect_to login_users_path,
+                  notice: 'Verifikasi berhasil! Silakan login.'
     else
       invalid_link
     end
@@ -23,6 +24,7 @@ module UserPasswordController
   end
 
   def process_reset_password
+    user = nil
     result = User.transaction do
       user = User.lock.from_reset_link(params[:verification])
       next :invalid unless user
@@ -33,9 +35,11 @@ module UserPasswordController
     when :invalid
       invalid_link
     when true
+      Ajat.info "user_reset_password|uid:#{user.id}"
       cookies.delete(:auth_token)
       reset_session
-      redirect_to login_users_path, notice: 'Password berhasil diubah! Silakan login.'
+      redirect_to login_users_path, notice: 'Password berhasil diubah! ' \
+                                   'Silakan login.'
     else
       flash.now[:alert] = 'Password baru tidak cocok atau terlalu pendek! Coba lagi.'
       render :reset_password, status: 422
@@ -51,10 +55,12 @@ module UserPasswordController
       @user.replace_password(params[:new_password], params[:confirm_new_password])
     end
     if result == true
+      Ajat.info "user_change_password|uid:#{@user.id}"
       reset_session
       cookies[:auth_token] = { value: @user.auth_token, httponly: true, same_site: :lax, secure: request.ssl? }
       redirect_to user_path(@user), notice: 'Password Anda berhasil diubah!'
     else
+      Ajat.warn "user_change_password_wrong_old|uid:#{@user.id}" if result == :incorrect
       flash.now[:alert] = result == :incorrect ? 'Password lama Anda salah!' : 'Password baru Anda tidak cocok atau terlalu pendek!'
       render :change_password, status: 422
     end
@@ -63,7 +69,8 @@ module UserPasswordController
   def process_forgot_password
     if params[:email].is_a?(String) && params[:email].present?
       User.transaction do
-        User.lock.find_by(email: params[:email], enabled: true)&.reset_password
+        user = User.lock.find_by(email: params[:email], enabled: true)
+        user.reset_password if user
       end
     end
     redirect_to sign_users_path(anchor: 'login'), notice: 'Jika akun Anda aktif, cek email Anda untuk instruksi selanjutnya.'

@@ -46,7 +46,7 @@ class UserNotificationsController < ApplicationController
   end
 
   def require_owner
-    head :forbidden unless current_user.id == params[:user_id].to_i && !masq_username
+    head :forbidden unless can?(action_name.to_sym, UserNotification.new(user_id: params[:user_id].to_i))
   end
 
   def subscription
