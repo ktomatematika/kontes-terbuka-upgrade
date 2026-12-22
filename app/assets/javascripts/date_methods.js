@@ -11,7 +11,8 @@ var DAYS_IN_A_WEEK = 7;
 
 // erb_to_date: converts date given by ERB in content_tags to JS Date.
 function erb_to_date(erb_string) {
-  return new Date(erb_string.slice(1, -1));
+  // KTOM REVIEW 4.3.1 | Update the contest clock
+  return new Date(erb_string);
 }
 
 /* compare_day: compares a day to another.
@@ -40,7 +41,8 @@ Date.prototype.compare_day = function(other) {
 Date.prototype.format_indo = function() {
   // Get timezone data from the essential-data content tag in
   // application.html.erb.
-  
+
+  // KTOM REVIEW 4.3.1
   var copy = new Date(this);
   var timezone = $('#essential-data').data('timezone');
   var parsed_timezone = copy.getTimezoneOffset() / -60;
@@ -123,6 +125,8 @@ Date.prototype.indo_go_to = function(other) {
   } else if (seconds !== 0) {
     res += seconds + ' detik ';
   }
+  // KTOM REVIEW 4.3.1
+  if (!res) { res = '0 detik '; }
   res += text;
   return res;
 };

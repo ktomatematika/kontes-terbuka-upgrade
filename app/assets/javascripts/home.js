@@ -17,7 +17,8 @@ function fill_home_text() {
         .data('result-time'));
       var results_released = next_important_contest
         .data('results-released');
-      title_text = next_important_contest.data('name');
+      // KTOM REVIEW 4.3.2 | Populate the dashboard
+      title_text = String(next_important_contest.attr('data-name'));
 
       if (results_released) { // Sudah diumumkan
         button_text = 'Hasil sudah diumumkan!';
@@ -25,8 +26,9 @@ function fill_home_text() {
         subtitle_text = ' Dikarenakan berbagai halangan, hasil kontes' +
           ' belum keluar. Mohon maaf atas ketidaknyamannya dan' +
           ' mohon bersabar :(';
+        // KTOM REVIEW 4.3.2
         $('#home-btn-daftar').hide();
-      } else if (current > end) { // Kontes selesai, belum diumumkan, belum lewat deadline
+      } else if (current >= end) { // Kontes selesai, belum diumumkan, belum lewat deadline
         // Show time to results
         subtitle_text = 'Hasil diumumkan paling telat ' +
             results.format_indo();

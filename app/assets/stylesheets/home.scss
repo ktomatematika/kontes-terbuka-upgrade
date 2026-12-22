@@ -15,7 +15,8 @@
   }
 }
 
-#btn-daftar {
+// KTOM REVIEW 4.3.2 | Populate the dashboard
+#home-btn-daftar {
   white-space: normal !important;
   word-wrap: break-word;
 }
@@ -29,7 +30,7 @@
 }
 
 #iklan-lomba {
-  cursor: pointer;
+  // KTOM REVIEW 4.3.2
   padding-left: 2em;
   padding-right: 2em;
 }
@@ -38,4 +39,9 @@
   @media (max-width: 400px) {
     font-size: 1em;
   }
+}
+
+// KTOM REVIEW 4.3.2
+#home-container {
+  overflow-wrap: anywhere;
 }

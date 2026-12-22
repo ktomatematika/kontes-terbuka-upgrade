@@ -5,11 +5,9 @@ function update_regularly() {
   fill_home_text();
 
   // contests#show time remaining, enable contest @ contests_show.js
+  // KTOM REVIEW 4.3.1 | Update the contest clock
   fill_contest_text();
-
-  // contests#show add rules to long submissions @ submissions_validator.js
-  validate_long_submissions();
 }
 
-$(document).on('turbolinks:load', update_regularly);
+$(update_regularly);
 setInterval(update_regularly, REFRESH_TIME);

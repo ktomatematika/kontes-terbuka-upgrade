@@ -1,25 +1,19 @@
-= content_tag 'div', '', id: 'rules-contest-data',
-  data: { name: @contest.name,
-  start_time: @contest.start_time.to_indo,
-  end_time: @contest.end_time.to_indo,
-  result_time: @contest.result_time.to_indo,
-  feedback_time: @contest.feedback_time.to_indo,
-  halsoal: image_tag('1hal1soal.png', alt: 'Penjelasan 1 soal di 1 halaman',
-    class: 'img-responsive').tr('"', "'") }
-
+-# KTOM REVIEW 4.3.3 | Present contest and enrollment state
 .container
   %h1 Peraturan Kontes
 
   - if @user_contest.id.nil?
     = form_for @user_contest, url: contest_user_contests_path do |f|
       #rules-text
-        = markdown_render @contest.rule
+        -# KTOM REVIEW 4.3.3
+        = contest_rules(@contest)
       .btn-center-container
         = f.button 'Saya telah membaca dan menyetujui',
           class: 'btn', id: 'rules-agree-btn'
   - else
     #rules-text
-      = markdown_render @contest.rule
+      -# KTOM REVIEW 4.3.3
+      = contest_rules(@contest)
 
     .btn-center-container
       = link_to 'Kembali', contest_path(@contest),

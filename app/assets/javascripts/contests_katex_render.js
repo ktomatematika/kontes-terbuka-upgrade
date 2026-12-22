@@ -1,4 +1,5 @@
-$(document).on('turbolinks:load', function() {
+// KTOM REVIEW 4.3.1 | Update the contest clock
+$(function() {
   var problems = $('.latex');
 
   $.each(problems, function(j, label) {
