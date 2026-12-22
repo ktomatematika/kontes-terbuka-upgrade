@@ -1,43 +1,10 @@
-class LongSubmissionsController < ApplicationController
-  rescue_from CanCan::AccessDenied do
-    head :forbidden
-  end
+# frozen_string_literal: true
 
+class LongSubmissionsController < ApplicationController
   include Grading
   before_action only: %i[mark submit_mark] do
     @long_problem = LongProblem.find(params[:long_problem_id])
     authorize! :mark, @long_problem
-  end
-
-  def mark
-    @long_submissions = @long_problem.long_submissions
-                                     .order(:user_contest_id)
-                                     .includes(:user_contest)
-    @markers = User.with_role :marker, @long_problem
-    @contest = @long_problem.contest
-  end
-
-  def submit_mark
-    grade_batch do |submission, val|
-      feedback = "#{val[:comment]} #{val[:suggestion]}".strip
-      submission.score = LongSubmission.text_to_score(val[:score]) if val[:score].present?
-      submission.feedback = feedback if feedback.present?
-      submission.save!
-    end
-    return if performed?
-    redirect_to long_problem_long_submissions_path(@long_problem),
-                notice: 'Nilai berhasil diupdate!'
-  end
-
-  def new
-    authorize! :manual_upload, LongSubmission
-    @long_problem = LongProblem.find_by(contest_id: params[:contest_id], problem_no: params[:problem_no])
-    return unless @long_problem
-
-    @user_contest = @long_problem.contest.user_contests.find_by(user: User.find_by(username: params[:username]))
-    return unless @user_contest
-
-    @long_submission = @user_contest.long_submissions.find_or_initialize_by(long_problem: @long_problem)
   end
 
   def create
@@ -70,20 +37,60 @@ class LongSubmissionsController < ApplicationController
   end
 
   def destroy
-    submission = LongSubmission.find(params[:id])
-    authorize! :destroy, submission
-    contest = submission.long_problem.contest
-    submission.destroy!
+    @long_submission = LongSubmission.find(params[:id])
+    authorize! :destroy, @long_submission
+    contest = @long_submission.long_problem.contest
+    @long_submission.destroy!
     redirect_to contest, notice: 'Jawaban Anda berhasil dibuang!'
   end
 
   def download
-    submission = LongSubmission.find(params[:id])
-    authorize! :download, submission unless can?(:mark, submission.long_problem)
-    send_data submission.compress, filename: "peserta#{submission.user_contest_id}.zip",
+    @long_submission = LongSubmission.find(params[:id])
+    authorize! :download, @long_submission unless can?(:mark, @long_submission.long_problem)
+    send_data @long_submission.compress, filename: "peserta#{@long_submission.user_contest_id}.zip",
               type: 'application/zip', disposition: 'attachment'
   rescue Errno::ENOENT
     head :not_found
+  end
+
+  def mark
+    @long_submissions = @long_problem.long_submissions
+                                     .order(:user_contest_id)
+                                     .includes(:user_contest)
+    @markers = User.with_role :marker, @long_problem
+    @contest = @long_problem.contest
+  end
+
+  def submit_mark
+    grade_batch do |submission, val|
+      feedback = "#{val[:comment]} #{val[:suggestion]}".strip
+      score = LongSubmission.text_to_score(val[:score]) if val[:score].present?
+
+      update_hash = { score: score, feedback: feedback }
+      update_hash.delete(:score) if val[:score].blank?
+      update_hash.delete(:feedback) if feedback.empty?
+
+      submission.update!(update_hash)
+    end
+    return if performed?
+    redirect_to long_problem_long_submissions_path(@long_problem),
+                notice: 'Nilai berhasil diupdate!'
+  end
+
+  def new
+    authorize! :manual_upload, LongSubmission
+    @long_problem = LongProblem.find_by(contest_id: params[:contest_id],
+                                        problem_no: params[:problem_no])
+    return unless @long_problem
+
+    user = User.find_by(username: params[:username])
+    contest = Contest.find(params[:contest_id])
+    @user_contest = UserContest.find_by(user: user, contest: contest)
+    return unless @user_contest
+
+    @long_submission = LongSubmission.find_or_initialize_by(
+      user_contest: @user_contest, long_problem: @long_problem
+    )
   end
 
   private def long_submission_params

@@ -40,6 +40,8 @@ class LongProblem < ActiveRecord::Base
   has_many :long_submissions, dependent: :destroy
   has_many :user_contests, through: :long_submissions
   has_many :submission_pages, through: :long_submissions
+  has_many :temporary_markings, through: :long_submissions
+
   validates :max_score, numericality: { only_integer: true, greater_than_or_equal_to: 0 }
   validate do
     if will_save_change_to_problem_no? && persisted? && (long_submissions.exists? || report_file_name.present?)
@@ -51,6 +53,13 @@ class LongProblem < ActiveRecord::Base
   # Display methods
   def to_s
     "#{contest} no. #{problem_no}"
+  end
+
+  # TODO: Refactor several of the methods to concerns.
+
+  def compress_submissions
+    paths = submission_pages.includes(long_submission: :long_problem).map(&:path)
+    ZipFileGenerator.new(paths).write
   end
 
   def autofill

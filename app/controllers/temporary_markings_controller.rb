@@ -14,10 +14,16 @@ class TemporaryMarkingsController < ApplicationController
 
   def modify_on_long_problem
     grade_batch do |submission, val|
-      tm = submission.temporary_markings.find_or_initialize_by(user: current_user)
-      tm.mark = LongSubmission.text_to_score(val[:mark]) if val[:mark].present?
-      tm.tags = val[:tags] if val[:tags].present?
-      tm.save!
+      mark = val[:mark].to_s
+      tags = val[:tags].to_s
+
+      update_hash = { mark: mark.present? ? LongSubmission.text_to_score(mark) : nil, tags: tags }
+      update_hash.delete(:mark) if mark.empty?
+      update_hash.delete(:tags) if tags.empty?
+
+      TemporaryMarking.find_or_initialize_by(long_submission_id: submission.id,
+                                             user: current_user)
+                      .update!(update_hash)
     end
     return if performed?
     redirect_to long_problem_temporary_markings_path(

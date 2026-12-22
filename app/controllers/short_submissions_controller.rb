@@ -1,3 +1,5 @@
+# frozen_string_literal: true
+
 class ShortSubmissionsController < ApplicationController
   rescue_from CanCan::AccessDenied do
     head :forbidden
@@ -9,7 +11,7 @@ class ShortSubmissionsController < ApplicationController
     uc.with_lock do
       raise CanCan::AccessDenied unless uc.currently_in_contest?
 
-      params.require(:short_submission).each do |prob_id, answer|
+      short_submission_params.each do |prob_id, answer|
         next if answer.blank?
         raise CanCan::AccessDenied unless answer.is_a?(String)
 
@@ -19,6 +21,11 @@ class ShortSubmissionsController < ApplicationController
         ss.update!(answer: answer)
       end
     end
+
     redirect_to @contest, notice: 'Jawaban bagian A berhasil dikirimkan!'
+  end
+
+  private def short_submission_params
+    params.require(:short_submission)
   end
 end

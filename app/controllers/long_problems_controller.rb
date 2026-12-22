@@ -1,6 +1,55 @@
+# frozen_string_literal: true
+
 class LongProblemsController < ApplicationController
-  include ProblemManagement
-  load_and_authorize_resource param_method: :problem_params
+  load_resource
+  authorize_resource
+
+  rescue_from CanCan::AccessDenied do
+    head :forbidden
+  end
+
+  before_action :load_contest, except: :create
+
+  def create
+    @contest = Contest.find(params[:contest_id])
+    @long_problem.contest = @contest
+    if @long_problem.save
+      flash[:notice] = 'Long Problem terbuat!'
+    else
+      flash[:alert] = 'Long Problem gagal terbuat!'
+    end
+    redirect_to admin_contest_path(@contest)
+  end
+
+  def edit; end
+
+  def update
+    if @long_problem.update(long_problem_params)
+      redirect_to admin_contest_path(@contest)
+    else
+      flash.now[:alert] = 'Esai gagal diupdate!'
+      render 'edit', status: :unprocessable_entity
+    end
+  end
+
+  def destroy
+    @long_problem.destroy
+    Ajat.info "long_prob_destroyed|contest:#{@contest.id}|" \
+    "id:#{params[:id]}"
+    redirect_to admin_contest_path(@contest)
+  end
+
+  def download_submissions
+    send_data @long_problem.compress_submissions, filename: "no#{@long_problem.problem_no}.zip", type: 'application/zip'
+  rescue Errno::ENOENT
+    head :not_found
+  end
+
+  def autofill
+    @long_problem.with_lock { @long_problem.autofill }
+    redirect_to long_problem_long_submissions_path(@long_problem),
+                notice: 'Sulap selesai!'
+  end
 
   def upload_report
     @long_problem.with_lock do
@@ -11,28 +60,16 @@ class LongProblemsController < ApplicationController
     head :unprocessable_entity
   end
 
-  def download_submissions
-    paths = @long_problem.submission_pages.includes(long_submission: :long_problem).map(&:path)
-    send_data ZipFileGenerator.new(paths).write, filename: "no#{@long_problem.problem_no}.zip", type: 'application/zip'
-  rescue Errno::ENOENT
-    head :not_found
-  end
-
-  def autofill
-    @long_problem.with_lock { @long_problem.autofill }
-    redirect_to long_problem_long_submissions_path(@long_problem)
-  end
-
-  private def problem
-    @long_problem
-  end
-
-  private def problem_params
+  private def long_problem_params
     allowed = params.require(:long_problem).permit(:problem_no, :statement, :start_time, :end_time,
                                                      :max_score)
     %i[start_time end_time].each do |field|
       allowed[field] = nil if params[:long_problem]["#{field}_is_nil"] == '1'
     end
     allowed
+  end
+
+  private def load_contest
+    @contest = @long_problem.contest
   end
 end
