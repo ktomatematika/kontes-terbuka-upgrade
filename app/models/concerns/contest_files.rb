@@ -13,7 +13,9 @@ module ContestFiles
     PrivateFiles.root.join('contest_files', 'results', "#{id}.pdf")
   end
 
-  def refresh_results_pdf(html)
+  def refresh_results_pdf
+    html = ApplicationController.render(template: results_template, formats: [:html],
+                                        locals: { contest: self }, layout: false)
     data = render_pdf(html)
     FileUtils.mkdir_p(results_location.dirname, mode: 0o700)
     Tempfile.create('results', results_location.dirname, binmode: true) do |file|
@@ -32,5 +34,17 @@ module ContestFiles
     raise IOError unless status.success? && data.start_with?('%PDF-')
 
     data
+  end
+
+  def submissions_location
+    PrivateFiles.root.join('contest_files', 'submissions', "kontes#{id}")
+  end
+
+  def reports_location
+    PrivateFiles.root.join('contest_files', 'reports', id.to_s)
+  end
+
+  private def results_template
+    'contests/download_results'
   end
 end

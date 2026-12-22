@@ -58,4 +58,8 @@ class LongSubmission < ActiveRecord::Base
   def compress
     ZipFileGenerator.new(submission_pages.order(:page_number).map(&:path)).write
   end
+
+  def location
+    long_problem.submissions_location.join("peserta#{user_contest_id}")
+  end
 end

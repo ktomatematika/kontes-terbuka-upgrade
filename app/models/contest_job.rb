@@ -86,9 +86,7 @@ class ContestJob < ActiveRecord::Base
     when 'refresh'
       return unless contest.result_released?
 
-      html = ApplicationController.render(template: 'contests/download_results', layout: false,
-                                          locals: { contest: contest })
-      contest.refresh_results_pdf(html)
+      contest.refresh_results_pdf
     when 'backup'
       ContestFileBackup.new.backup_submissions(contest)
     else

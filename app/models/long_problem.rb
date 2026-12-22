@@ -57,6 +57,10 @@ class LongProblem < ActiveRecord::Base
 
   # TODO: Refactor several of the methods to concerns.
 
+  def submissions_location
+    PrivateFiles.root.join('contest_files', 'submissions', "kontes#{contest_id}", "no#{problem_no}")
+  end
+
   def compress_submissions
     paths = submission_pages.includes(long_submission: :long_problem).map(&:path)
     ZipFileGenerator.new(paths).write

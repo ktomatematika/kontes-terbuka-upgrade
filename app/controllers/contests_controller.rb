@@ -131,9 +131,7 @@ class ContestsController < ApplicationController
   end
 
   def download_results
-    html = render_to_string(template: 'contests/download_results', formats: [:html],
-                            locals: { contest: @contest }, layout: false)
-    send_data @contest.refresh_results_pdf(html), type: 'application/pdf',
+    send_data @contest.refresh_results_pdf, type: 'application/pdf',
               disposition: 'inline', filename: "hasil-#{@contest.id}.pdf"
   end
 
