@@ -2,43 +2,32 @@
 
 class ContestFileBackup
   def backup_submissions(contest, keep = 5)
-    backup "submissions/kontes#{contest.id}",
-           "submissions/kontes#{contest.id}/#{now}"
-    trim_submissions contest, keep
-  end
-
-  def ==(_other)
-    true
-  end
-
-  def backup_misc(keep = 3)
-    folder = "misc/#{now}"
-    backup 'reports', folder
-    backup 'problems', folder
-    trim_misc keep
+    # KTOM REVIEW 3.8.3 | Prepare certificates and backups
+    dir = PrivateFiles.root.join('snapshots', contest.id.to_s)
+    FileUtils.mkdir_p(dir, mode: 0o700)
+    Dir.mktmpdir('snapshot', dir) do |tmp|
+      sources = {
+        submissions: contest.submissions_location,
+        reports: contest.reports_location,
+        problems: PrivateFiles.root.join('contest_files', 'problems', contest.id.to_s)
+      }
+      sources.each do |kind, source|
+        FileUtils.cp_r(source, File.join(tmp, kind.to_s)) if source.directory?
+      end
+      unless Dir.empty?(tmp)
+        destination = dir.join(File.basename(tmp) + '-complete')
+        destination.mkdir(0o700)
+        FileUtils.mv(Dir.glob(File.join(tmp, '*')), destination)
+      end
+    end
+    trim_submissions(contest, keep)
   end
 
   def trim_submissions(contest, number)
-    trim number, "gs://ktom-backup/files_backup/submissions/kontes#{contest.id}"
-  end
-
-  def trim_misc(number)
-    trim number, 'gs://ktom-backup/files_backup/misc/'
-  end
-
-  private def backup(location, bucket_link)
-    location = '/home/ktom/kontes-terbuka/shared/public/' \
-      "contest_files/#{location}"
-    bucket_link = "gs://ktom-backup/files_backup/#{bucket_link}"
-    `gsutil -m cp -r #{location} #{bucket_link}`
-  end
-
-  private def trim(number, bucket_link)
-    `gsutil ls #{bucket_link} | tac | tail -n +#{number + 1} \
-    | xargs -I {} gsutil -m rm -r -- {}`
-  end
-
-  private def now
-    Time.zone.now.strftime('%y%d%m_%H%M%S')
+    # KTOM REVIEW 3.8.3
+    dir = PrivateFiles.root.join('snapshots', contest.id.to_s)
+    dir.glob('snapshot*-complete').sort_by(&:mtime).reverse.drop(number).each do |old|
+      FileUtils.remove_entry_secure(old.to_s)
+    end
   end
 end

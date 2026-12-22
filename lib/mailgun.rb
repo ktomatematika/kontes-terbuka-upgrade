@@ -1,75 +1,66 @@
 # frozen_string_literal: true
 
+# KTOM REVIEW 3.8.4 | Capture outgoing messages
+# Local development and tests only. No network delivery.
 module Mailgun
   extend self
 
-  KEY = ENV['MAILGUN_API_KEY']
-  DOMAIN = 'ktom-tomi.or.id'
-  URL = "https://api:#{KEY}@api.mailgun.net/v3/#{DOMAIN}/messages"
-  EMAIL = "mail@#{DOMAIN}"
-  FROM = "Kontes Terbuka Olimpiade Matematika <#{EMAIL}>"
-  # Sends a message with Mailgun. Pass a hash of options.
-  # Some options:
-  # to: message recipient. Please only specify one recipient; if you want more,
-  # BCC it.
-  # force_to_many: Force send to many, instead of BCC.
-  # text: contents of the email
-  # subject: subject
-  # contest: specify a contest to put contest tag
-  # bcc_array: BCC params as an array.
-  def send_message(**params)
-    make_valid!(params)
-    text = params[:text]
-    unsubscribe_from_one_notification_url = params[:unsubscribe_from_one_notification_url]
-    unsubscribe_from_all_notifications_url = params[:unsubscribe_from_all_notifications_url]
-    params[:text] = if unsubscribe_from_all_notifications_url.present?
-                      Social.email_template_with_unsubscribe_urls.get binding
-                    else
-                      Social.email_template.get binding
-                    end
+  class Failed < StandardError; end
+  OUTBOX = Rails.root.join('tmp/account-outbox')
 
-    check_force_to_many!(params)
-    add_contest!(params) if params[:contest]
-    convert_bcc!(params) if params[:bcc_array]
+  # KTOM REVIEW 3.8.4
+  def deliver(user, event, token)
+    raise Failed unless Rails.env.development? || Rails.env.test?
 
-    if Rails.env.production?
-      begin
-        response = RestClient.post URL, params
-        Rails.logger.info "mailgun|send|status=success|http_status=#{response.code}"
-        response
-      rescue StandardError => e
-        status = e.respond_to?(:http_code) ? e.http_code : 'unknown'
-        Rails.logger.error "mailgun|send|status=failure|error=#{e.class}|" \
-                   "http_status=#{status}"
-        raise
-      end
+    template = Social.user_password_verification[event]
+    routes = Rails.application.routes.url_helpers
+    options = { host: '127.0.0.1', port: Integer(ENV.fetch('PORT', '3000')), verification: token }
+    link = if event == :send_verify_email
+             routes.verify_users_url(**options)
+           else
+             routes.reset_password_users_url(**options)
+           end
+    text = template['text'].sub('#{link}', link).sub('#{VERIFY_TIME_INDO}', User::VERIFY_TIME_INDO)
+    message = { to: user.email, subject: template['subject'], text: text, link: link }
+    if Rails.env.test?
+      deliveries << message
+    else
+      FileUtils.mkdir_p(OUTBOX, mode: 0o700)
+      path = OUTBOX.join("#{Time.now.utc.strftime('%Y%m%d%H%M%S%6N')}-#{SecureRandom.hex(4)}.txt")
+      File.open(path, 'wx', 0o600) { |f| f.puts user.email, message[:subject], '', text }
     end
-    Ajat.info "mailgun|message=#{params}" if Rails.env.development?
-    params if Rails.env.test?
+  # KTOM REVIEW 3.8.4
+  rescue SystemCallError, IOError
+    raise Failed, 'Local account outbox unavailable'
   end
 
-  private def make_valid!(params)
-    params[:to] ||= EMAIL
-    params[:from] ||= FROM
+  def deliveries
+    @deliveries ||= []
   end
 
-  private def check_force_to_many!(params)
-    if (params[:to].include?(',') || params[:to].is_a?(Array)) &&
-       !params[:force_to_many]
-      raise 'You cannot send to many. Use BCC instead.'
+  # KTOM REVIEW 3.8.4
+  def send_message(contest, user, key, template, fields = {}, subscription: nil, pdf: nil)
+    raise 'Local capture only' unless Rails.env.development? || Rails.env.test?
+
+    dir = PrivateFiles.root.join('outbox', contest.id.to_s)
+    FileUtils.mkdir_p(dir, mode: 0o700)
+    path = dir.join("#{key}-#{user.id}.json")
+    return if path.exist?
+
+    values = fields.merge('@contest' => contest, 'self' => contest)
+    expand = ->(text) { text.gsub(/#\{([^}]+)\}/) { values.fetch(Regexp.last_match(1)).to_s } }
+    wrapper = subscription ? Social.email_template_with_unsubscribe_urls : Social.email_template
+    message = { to: user.email, subject: expand.call(template['subject']) }
+    values['text'] = expand.call(template['text'])
+    message[:text] = expand.call(wrapper)
+    message[:pdf] = Base64.strict_encode64(pdf) if pdf
+    Tempfile.create('capture', dir) do |file|
+      file.write(JSON.generate(message))
+      file.close
+      File.link(file.path, path)
     end
-
-    params.delete(:force_to_many)
-  end
-
-  private def add_contest!(params)
-    params[:subject] = "#{params[:contest]}: #{params[:subject]}"
-    params.delete(:contest)
-  end
-
-  private def convert_bcc!(params)
-    params[:bcc].nil? ? params[:bcc] = '' : params[:bcc] += ','
-    params[:bcc] += params[:bcc_array].join(',')
-    params.delete(:bcc_array)
+  # KTOM REVIEW 3.8.4
+  rescue Errno::EEXIST
+    # A previous run already completed this delivery.
   end
 end

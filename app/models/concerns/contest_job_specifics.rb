@@ -3,47 +3,53 @@
 module ContestJobSpecifics
   extend ActiveSupport::Concern
 
-  # TODO: somehow make all of these private, while still being accessible
-  # by DelayedJob
-
+  # KTOM REVIEW 3.8.1 | Schedule contest work
   def award_points
-    user_contests.processed.each do |uc|
-      PointTransaction.create(point: uc.contest_points, user_id: uc.user_id,
-                              description: uc.contest.to_s)
-      dj_log uc: uc.id
+    with_lock do
+      user_contests.processed.each do |uc|
+        records = PointTransaction.where(user_id: uc.user_id)
+        next if records.exists?(description: to_s) || records.where('description LIKE ?', "% [#{id}]").exists?
+
+        # KTOM REVIEW 3.8.1
+        records.create!(description: "#{self} [#{id}]", point: uc.contest_points)
+      end
     end
   end
 
   def purge_panitia
     panitia_roles = %i[panitia admin]
 
+    # KTOM REVIEW 3.8.1
     user_contests.where(user_id: User.joins(:roles)
-                                     .where('roles.name' => panitia_roles))
+                                     .merge(Role.global.where(name: panitia_roles)).select(:id))
                  .destroy_all
-    dj_log
   end
 
   def send_most_answers
     answers = short_problems.order(:problem_no).map do |sp|
       "No. #{sp.problem_no}: #{sp.most_answer.map(&:answer)}"
     end.join("\n")
-    Mailgun.send_message bcc: User.with_role(:problem_admin).pluck(:email),
-                         contest: self, subject: 'Jawaban Terbanyak',
-                         text: 'Berikut ini jawaban terbanyak di kontes ' \
-                         'ini, mohon dibandingkan dan dicek ulang ' \
-                         "bila jawaban aslinya beda.\n#{answers}"
-    dj_log
+
+    # KTOM REVIEW 3.8.1
+    User.joins(:roles).merge(Role.global.where(name: 'problem_admin')).where(enabled: true).each do |user|
+      Mailgun.send_message(self, user, 'answers',
+                           { 'subject' => 'Jawaban Terbanyak',
+                             'text' => 'Berikut ini jawaban terbanyak di kontes ' \
+                                       'ini, mohon dibandingkan dan dicek ulang ' \
+                                       "bila jawaban aslinya beda.\n" + '#{answers}' },
+                           { 'answers' => answers })
+    end
   end
 
   def check_submissions
-    long_submissions.joins(:submission_pages).find_each do |ls|
-      next if ls.submission_pages.all? { |sp| sp.submission.exists? }
+    # KTOM REVIEW 3.8.1
+    long_submissions.joins(:submission_pages).distinct.find_each do |ls|
+      next if ls.submission_pages.all? { |sp| sp.path.file? }
 
       data = Social.contest_job_specifics.check_submissions
-      Mailgun.send_message to: ls.user_contest.user.email,
-                           contest: self, subject: data.subject.get(binding),
-                           text: data.text.get(binding)
-      dj_log ls: ls.id
+      Mailgun.send_message(self, ls.user_contest.user, "missing-#{ls.id}", data,
+                                        { 'ls.long_problem.problem_no' => ls.long_problem.problem_no,
+                                          '(end_time + 1.day).to_indo' => (end_time + 1.day).to_indo })
     end
   end
 
@@ -51,42 +57,31 @@ module ContestJobSpecifics
   def check_veteran
     user_contests.each do |uc|
       u = uc.user
-      next if u.has_role? :veteran
+      # KTOM REVIEW 3.8.1
+      next if u.global_role? :veteran
 
       # TODO: use `#count`
-      gold = u.user_contests.include_marks.select do |user_contest|
+      gold = u.user_contests.include_marks.joins(:contest).where(contests: { result_released: true }).select do |user_contest|
         user_contest.total_mark >= user_contest.contest.gold_cutoff
       end.length
       next unless gold >= 3
 
       u.add_role :veteran
       data = Social.contest_job_specifics.check_veteran
-      Mailgun.send_message to: u.email, subject: data.subject.get(binding),
-                           text: data.text.get(binding)
-
-      dj_log uc: uc.id
+      # KTOM REVIEW 3.8.1
+      Mailgun.send_message(self, u, 'veteran', data)
     end
   end
 
   def send_certificates
-    full_feedback_user_contests.eligible_score.each do |uc|
+    return unless feedback_questions.exists?
+
+    full_feedback_user_contests.eligible_score.includes(:user).each do |uc|
+      next if uc.certificate_sent? || !uc.user.enabled? || uc.user.verification.present?
+
       CertificateManager.new(uc).run
-      uc.update(certificate_sent: true)
-
-      dj_log uc: uc.id
+      # KTOM REVIEW 3.8.1
+      uc.update!(certificate_sent: true)
     end
-  end
-
-  def do_if_not_time(run_at, object, method, *args)
-    return if Time.zone.now >= run_at
-
-    object.delay(run_at: run_at, queue: "contest_#{id}").__send__(method, *args)
-  end
-
-  def dj_log(**kwargs)
-    original_method = caller_locations(1, 1)[0].label
-    string_kwargs = kwargs.map { |pair| "#{pair[0]}=#{pair[1]}" }.join('|')
-
-    Delayed::Worker.logger.info "#{original_method}|c=#{id}|#{string_kwargs}"
   end
 end

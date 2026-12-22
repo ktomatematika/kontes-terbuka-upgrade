@@ -20,8 +20,8 @@
 #  fk_rails_...  (user_id => users.id) ON DELETE => cascade
 #
 class UserNotification < ActiveRecord::Base
-  has_paper_trail
 
+  # KTOM REVIEW 3.8.2 | Manage subscriptions
   before_validation :generate_token, on: :create
   validates :token, presence: true
 
