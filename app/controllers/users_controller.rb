@@ -2,14 +2,17 @@
 
 class UsersController < ApplicationController
   include UserPasswordController
+  # KTOM REVIEW 3.2.1 | Register and edit accounts
+  include AdminChanges
 
-  load_resource
-
-  guest_actions = %i[new check_unique create forgot_password
+  guest_actions = %i[new check_unique create
                      process_forgot_password reset_password
                      process_reset_password verify]
   skip_before_action :require_login, only: guest_actions
-  authorize_resource except: guest_actions
+  # KTOM REVIEW 3.2.1
+  before_action :load_and_authorize_user, except: guest_actions + %i[index maintenance]
+  rate_limit to: 60, within: 1.minute, only: :check_unique, name: 'availability'
+  rate_limit to: 15, within: 1.minute, only: %i[create process_forgot_password], name: 'delivery'
 
   def new
     if current_user.nil?
@@ -22,47 +25,66 @@ class UsersController < ApplicationController
   def create
     user = User.new(user_params)
 
-    if verify_recaptcha(model: user) && user.save
+    # KTOM REVIEW 3.2.1
+    if local_registration? && user.save
       user.send_verify_email
-      redirect_to root_path, notice: 'Registrasi berhasil! ' \
+      redirect_to sign_users_path(anchor: 'login'), notice: 'Registrasi berhasil! ' \
         'Sekarang, lakukan verifikasi dengan membuka link yang telah ' \
         'kami berikan di email Anda.'
     else
-      Ajat.warn "register_fail|#{user.errors.full_messages}|" \
-        "user:#{user.inspect}"
-      flash.now[:alert] = 'Terdapat kesalahan dalam ' \
-      ' registrasi. Jika registrasi masih tidak bisa dilakukan, ' \
-        "#{ActionController::Base.helpers.link_to 'kontak kami',
-                                                  contact_path}."
-      render 'welcome/sign'
+      # KTOM REVIEW 3.2.1
+      registration_failed(user)
     end
+  rescue ActiveRecord::RecordNotUnique
+    registration_failed(user)
+  end
+
+  def destroy
+    as_admin do
+      target = User.lock.find(@user.id)
+      return head :forbidden if target == current_user || target.global_role?(:admin)
+      return head :conflict if target.user_contests.exists? || target.point_transactions.exists?
+
+      target.roles.clear
+      target.about_user&.destroy!
+      target.destroy!
+      audit_change('destroy', target, 'success')
+    end
+    redirect_to users_path, notice: 'User berhasil didelete!'
+  end
+
+  rescue_from CanCan::AccessDenied do
+    head :forbidden
   end
 
   def show
-    # FIXME: very hacky workaround
-    # for some reason will_paginate is not compatible with squeel query inside UserContest.processed
-    user_contests_processed = UserContest.from("(#{UserContest.processed.to_sql}) AS user_contests")
+    # KTOM REVIEW 3.2.1
+    return head :not_acceptable unless request.format.html?
 
-    # the workaround above make this query become N+1, just fix it later in the new codebase
+    user_contests_processed = UserContest.from(UserContest.processed, :user_contests)
     @user_contests = user_contests_processed.joins(:contest).order(contest_id: :desc)
-                                            .where(contest: { result_released: true },
+                                            .where(contests: { result_released: true },
                                                    user: @user)
-                                            .paginate(page: params[:page_history])
-                                            .to_a
+                                            .paginate(page: profile_page(:page_history), per_page: 20)
     return unless can? :show_full, @user
 
+    # KTOM REVIEW 3.2.1
     @point_transactions = PointTransaction.where(user: @user)
                                           .paginate(
-                                            page: params[:page_transactions],
+                                            page: profile_page(:page_transactions),
                                             per_page: 5
                                           ).order(created_at: :desc)
   end
 
   def index
+    # KTOM REVIEW 3.2.1
+    authorize! :index, User
     authorize! :index_full, User if params[:hide_disabled]
-    params[:search] = '' unless params[:search].is_a?(String)
-    params[:page] = 1 if params[:page].is_a?(Array) || params[:page].to_i.zero?
+    return head :not_acceptable unless request.format.html?
 
+    params[:search] = '' unless params[:search].is_a?(String) && params[:search].valid_encoding?
+    page = params[:page].to_s
+    params[:page] = page.match?(/\A-?\d{1,9}\z/) ? [page.to_i.abs, 1].max : 1
     begin
       search_downcased = params[:search].downcase
     rescue ArgumentError
@@ -77,44 +99,98 @@ class UsersController < ApplicationController
                  .order(:username)
                  .includes(:province, :status, :roles)
     @users = @users.where(enabled: true)
+  # KTOM REVIEW 3.2.1
+  rescue CanCan::AccessDenied
+    head :forbidden
+  end
+
+  private def profile_page(key)
+    value = params[key].to_s
+    value.match?(/\A[1-9]\d{0,8}\z/) ? value.to_i : 1
   end
 
   def edit; end
 
   def update
-    prms = if can?(:edit_credentials, @user)
+    # KTOM REVIEW 3.2.1
+    admin = can?(:edit_credentials, @user)
+    prms = if admin
              user_edit_params
            else
              user_edit_noncredentials_params
            end
-    if @user.update(prms)
-      Ajat.info "user_full_update|user:#{@user.id}"
+    # KTOM REVIEW 3.2.1
+    saved = if admin
+              as_admin do
+                @user.lock!
+                @user.update_by_admin(prms)
+              end
+            else
+              @user.update(prms)
+            end
+    audit_change('account_update', @user, saved ? 'success' : 'rejected') if admin
+    if saved
+      if @user.id == current_user.id && @user.saved_change_to_auth_token?
+        cookies.delete(:auth_token)
+        reset_session
+        return redirect_to login_users_path, notice: 'Silakan login kembali.'
+      end
       redirect_to user_path(@user), notice: 'User berhasil diupdate!'
     else
       flash.now[:alert] = 'Terdapat kesalahan!'
-      render :edit
+      # KTOM REVIEW 3.2.1
+      render :edit, status: 422
     end
+  rescue CanCan::AccessDenied
+    audit_change('account_update', @user, 'denied')
+    head :forbidden
+  rescue ActiveRecord::RecordNotUnique
+    audit_change('account_update', @user, 'conflict')
+    flash.now[:alert] = 'Username atau email sudah digunakan.'
+    render :edit, status: 422
   end
 
   def referrer_update
-    @user.update(referrer_id: params[:user][:referrer_id])
-    redirect_to :back, notice: 'Terima kasih sudah mengisi!'
-  end
+    referrer = Referrer.find_by(id: params.require(:user).permit(:referrer_id)[:referrer_id])
+    return head :bad_request unless referrer
 
-  def destroy
-    if @user.destroy
-      Ajat.warn "user_destroy|uid:#{params[:id]}"
-      redirect_to users_path, notice: 'User berhasil didelete!'
-    else
-      redirect_to user_path(@user), alert: 'User tidak bisa didelete!'
-    end
+    @user.update!(referrer: referrer)
+    redirect_to user_path(@user), notice: 'Terima kasih sudah mengisi!'
   end
 
   def check_unique
-    users = User.all
-    users = users.where('username ILIKE ?', params[:username]) if params[:username]
-    users = users.where(email: params[:email]) if params[:email]
-    render json: users.blank?
+    if params[:username].is_a?(String) && params[:username].present?
+      render json: !User.exists?(username: params[:username].downcase)
+    elsif params[:email].is_a?(String) && params[:email].present?
+      render json: !User.exists?(email: params[:email])
+    else
+      render json: false, status: :bad_request
+    end
+  end
+
+  # KTOM REVIEW 3.2.1
+  private
+
+  def load_and_authorize_user
+    id = params[:id].to_s.split('-', 2).first
+    @user = id == current_user.id.to_s ? current_user : User.find_by(id: id)
+    return head :not_found unless @user && [@user.id.to_s, @user.to_param].include?(params[:id])
+
+    authorize! action_name.to_sym, @user
+  rescue CanCan::AccessDenied
+    head :not_found
+  end
+
+  # KTOM REVIEW 3.2.1
+  # Local stand-in only. Production registration stays unrouted pending reCAPTCHA.
+  def local_registration?
+    (Rails.env.development? || Rails.env.test?) && params[:recaptcha] == 'local'
+  end
+
+  def registration_failed(user)
+    @user = user
+    flash.now[:alert] = 'Terdapat kesalahan dalam registrasi. Periksa kembali data Anda.'
+    render 'welcome/sign', status: 422
   end
 
   private def user_params

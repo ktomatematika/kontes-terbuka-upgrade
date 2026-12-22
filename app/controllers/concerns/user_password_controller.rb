@@ -4,97 +4,88 @@ module UserPasswordController
   extend ActiveSupport::Concern
 
   def verify
-    u = User.find_by(verification: params[:verification])
-    if u.nil?
-      Ajat.warn "verify_fail|verification:#{params[:verification]}"
-      redirect_to root_path, alert: verify_fail_alert
-    elsif u.enabled
+    # KTOM REVIEW 3.2.2 | Verify users and reset passwords
+    activated = User.transaction do
+      u = User.lock.find_by(enabled: false, verification: params.fetch(:verification))
+      next false unless u && !u.verification_expired?
+
       # User is verified
-      Ajat.info "enabled_user_verify|uid:#{u.id}"
-      redirect_to login_users_path, notice: 'Anda sudah terverifikasi!'
-    else
       u.enable
+      # KTOM REVIEW 3.2.2
+      true
+    end
+    if activated
       redirect_to login_users_path,
                   notice: 'Verifikasi berhasil! Silakan login.'
+    else
+      invalid_link
     end
   end
 
-  def reset_password; end
+  # KTOM REVIEW 3.2.2
+  def reset_password
+    invalid_link unless User.from_reset_link(params[:verification])
+  end
 
   def process_reset_password
-    user = User.find_by verification: params[:verification]
-    if user.nil?
-      reset_password_fail reset_password_no_verification_log,
-                          'Terdapat kesalahan! Coba lagi.'
-    elsif params[:new_password] == params[:confirm_new_password]
-      user.update(password: params[:new_password], verification: nil)
+    user = nil
+    result = User.transaction do
+      user = User.lock.from_reset_link(params[:verification])
+      next :invalid unless user
+
+      user.replace_password(params[:new_password], params[:confirm_new_password])
+    end
+    case result
+    when :invalid
+      invalid_link
+    when true
       Ajat.info "user_reset_password|uid:#{user.id}"
+      # KTOM REVIEW 3.2.2
+      cookies.delete(:auth_token)
+      reset_session
       redirect_to login_users_path, notice: 'Password berhasil diubah! ' \
-      'Silakan login.'
+                                   'Silakan login.'
     else
-      reset_password_fail reset_password_fail_log(user),
-                          'Password baru tidak cocok! Coba lagi.'
+      flash.now[:alert] = 'Password baru tidak cocok atau terlalu pendek! Coba lagi.'
+      render :reset_password, status: 422
     end
   end
 
   def change_password; end
 
   def process_change_password
-    if params[:new_password] != params[:confirm_new_password]
-      flash.now[:alert] = 'Password baru Anda tidak cocok!'
-      render :change_password
-    elsif @user.authenticate(params[:old_password])
-      @user.update(password: params[:new_password])
+    # KTOM REVIEW 3.2.2
+    result = @user.with_lock do
+      next :incorrect unless @user.auth_token == cookies[:auth_token] && @user.authenticate(params[:old_password])
+
+      @user.replace_password(params[:new_password], params[:confirm_new_password])
+    end
+    if result == true
       Ajat.info "user_change_password|uid:#{@user.id}"
+      # KTOM REVIEW 3.2.2
+      reset_session
+      cookies[:auth_token] = { value: @user.auth_token, httponly: true, same_site: :lax, secure: request.ssl? }
       redirect_to user_path(@user), notice: 'Password Anda berhasil diubah!'
     else
-      Ajat.warn "user_change_password_wrong_old|uid:#{@user.id}"
-      flash.now[:alert] = 'Password lama Anda salah!'
-      render :change_password
+      Ajat.warn "user_change_password_wrong_old|uid:#{@user.id}" if result == :incorrect
+      flash.now[:alert] = result == :incorrect ? 'Password lama Anda salah!' : 'Password baru Anda tidak cocok atau terlalu pendek!'
+      render :change_password, status: 422
     end
   end
 
   def process_forgot_password
-    user = User.find_by(params.permit(:email))
-
-    if user.nil?
-      Ajat.warn "forgot_password_no_user|email:#{params[:email]}"
-      flash.now[:alert] = 'Email Anda tidak ditemukan.'
-    elsif !user.enabled?
-      Ajat.warn "forgot_password_not_enabled|email:#{params[:email]}"
-      flash.now[:alert] = 'Kamu belum verifikasi! Cek email Anda untuk ' \
-        'verifikasi.'
-    else
-      user.reset_password
-      Ajat.warn "forgot_password|email:#{params[:email]}"
-      flash.now[:notice] = 'Cek email Anda untuk instruksi selanjutnya.'
+    # KTOM REVIEW 3.2.2
+    if params[:email].is_a?(String) && params[:email].present?
+      User.transaction do
+        user = User.lock.find_by(email: params[:email], enabled: true)
+        user.reset_password if user
+      end
     end
-    render 'welcome/sign'
+    # KTOM REVIEW 3.2.2
+    redirect_to sign_users_path(anchor: 'login'), notice: 'Jika akun Anda aktif, cek email Anda untuk instruksi selanjutnya.'
   end
 
-  private def verify_fail_alert
-    'Terjadi kegagalan dalam verifikasi ' \
-    'atau reset password. Ini kemungkinan berarti Anda sudah ' \
-    'terverifikasi atau password Anda sudah terreset, ataupun batas ' \
-    'waktu verifikasi sudah lewat. Coba login; coba juga cek ulang link ' \
-    'yang diberikan dalam email Anda. Jika masih tidak bisa juga, coba ' \
-    'buat ulang user Anda, atau ' \
-    "#{ActionController::Base.helpers.link_to 'kontak kami', contact_path}."
-  end
-
-  private def reset_password_no_verification_log
-    'user_reset_password_fail_no_verification|' \
-      "verification:#{params[:verification]}"
-  end
-
-  def reset_password_fail_log(user)
-    "user_reset_password_fail_user|user:#{user.inspect}|" \
-      "#{user.errors.full_messages}"
-  end
-
-  def reset_password_fail(log, alert)
-    Ajat.warn log
-    flash.now[:alert] = alert
-    render :reset_password
+  private def invalid_link
+    redirect_to sign_users_path, alert: 'Tautan verifikasi atau reset password tidak valid atau sudah kedaluwarsa.'
   end
 end
