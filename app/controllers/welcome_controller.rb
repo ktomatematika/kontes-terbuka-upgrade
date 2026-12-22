@@ -8,5 +8,8 @@ class WelcomeController < ApplicationController
     @next_contest = Contest.next_contest
   end
 
-  def sign; end
+  # KTOM REVIEW 3.9.2 | Render public and account pages
+  def sign
+    redirect_to root_path if current_user
+  end
 end

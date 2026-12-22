@@ -19,12 +19,13 @@ module AboutUsersHelper
     users.each_with_index do |data, index|
       base_class = 'about-us-person col-md-4 col-sm-6'
       inner_tags = []
-      inner_tags.append(content_tag(:img, nil, style: 'border-radius: 50%;', src: data.image.url(:small)))
+      # KTOM REVIEW 3.9.1 | Manage committee portraits
+      inner_tags.append(image_tag(portrait_path(data), style: 'border-radius: 50%;', alt: data.name)) if data.thumbnail&.file?
       inner_tags.append(content_tag(:h3, data.name.to_s))
-      generated_divs.append(content_tag(:div, nil,
+      generated_divs.append(content_tag(:article,
                                         class: base_class.to_s,
                                         data: { name: data.name.to_s, description: data.description.to_s }) do
-                                          inner_tags.map { |x| concat(x) }
+                                          safe_join(inner_tags)
                                         end)
       generate_extra_classes(index, generated_divs)
       end_flag = false if index.odd? && index % 3 == 2

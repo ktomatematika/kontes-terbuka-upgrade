@@ -37,6 +37,7 @@ module UsersHelper
            else
              params.merge(hide_disabled: true)
            end
-    link_to 'Toggle disabled users', prms
+    # KTOM REVIEW 3.9.2 | Render public and account pages
+    link_to 'Toggle disabled users', users_path(prms.permit(:search, :page, :hide_disabled))
   end
 end
