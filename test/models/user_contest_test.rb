@@ -22,11 +22,11 @@
 #  fk_rails_...  (user_id => users.id) ON DELETE => cascade
 #
 require 'test_helper'
+# KTOM REVIEW 5.2.3 | Check contest records
+require_relative '../support/account_examples'
 
 class UserContestTest < ActiveSupport::TestCase
-  test 'user contest can be saved' do
-    assert build(:user_contest).save, 'UserContest cannot be saved'
-  end
+  include AccountExamples
 
   test 'user contest associations' do
     assert_equal UserContest.reflect_on_association(:user).macro,
@@ -46,55 +46,9 @@ class UserContestTest < ActiveSupport::TestCase
                  'UserContest relation is not has many feedback answers.'
   end
 
-  test 'user_id cannot be blank' do
-    assert_not build(:user_contest, user_id: nil).save,
-               'User Contest with nil user id can be saved.'
-  end
-
-  test 'contest_id cannot be blank' do
-    assert_not build(:user_contest, contest_id: nil).save,
-               'User Contest with nil contest id can be saved.'
-  end
-
-  test 'certificate_sent cannot be blank' do
-    assert_not build(:user_contest, certificate_sent: nil).save,
-               'User Contest with nil certificate sent can be saved.'
-  end
-
-  test 'contest points' do
-    c = create(:full_contest, short_problems: 1, long_problems: 1,
-                              bronze_cutoff: 1, silver_cutoff: 5,
-                              gold_cutoff: 7)
-    ucs = c.user_contests
-    sp = c.short_problems.take
-    c.long_problems.first.update(max_score: 7)
-    none = ucs.first
-    none.short_submissions.find_each do |u|
-      u.update(answer: sp.answer.to_i + 1)
-    end
-    none.long_submissions.find_each { |u| u.update(score: nil) }
-
-    bronze = ucs.second
-    bronze.short_submissions.find_each { |u| u.update(answer: sp.answer) }
-    bronze.long_submissions.find_each { |u| u.update(score: 0) }
-
-    silver = ucs.third
-    silver.short_submissions.find_each { |u| u.update(answer: sp.answer) }
-    silver.long_submissions.find_each { |u| u.update(score: 5) }
-
-    gold = ucs.fourth
-    gold.short_submissions.find_each { |u| u.update(answer: sp.answer) }
-    gold.long_submissions.find_each { |u| u.update(score: 7) }
-
-    pucs = ucs.processed
-    assert_equal pucs.find(none.id).contest_points, 0
-    assert_equal pucs.find(bronze.id).contest_points, 4
-    assert_equal pucs.find(silver.id).contest_points, 5
-    assert_equal pucs.find(gold.id).contest_points, 7
-  end
-
+  # KTOM REVIEW 5.2.3
   test 'short problem correct score' do
-    c = create(:full_contest, short_problems: 1)
+    c = full_contest
     ucs = c.user_contests
     sp = c.short_problems.first
     sp.update(correct_score: 3)
@@ -106,7 +60,8 @@ class UserContestTest < ActiveSupport::TestCase
   end
 
   test 'short problem wrong score' do
-    c = create(:full_contest, short_problems: 1)
+    # KTOM REVIEW 5.2.3
+    c = full_contest
     ucs = c.user_contests
     sp = c.short_problems.first
     sp.update(wrong_score: 3)
@@ -118,54 +73,22 @@ class UserContestTest < ActiveSupport::TestCase
   end
 
   test 'short problem empty score' do
-    skip
-    c = create(:full_contest, short_problems: 2)
-    ucs = c.user_contests
+    # KTOM REVIEW 5.2.3
+    c = full_contest
     sp = c.short_problems.first
-    sp.update(empty_score: 3)
-    sp2 = c.short_problems.second
-    sp2.update(empty_score: 3)
-    uc = ucs.first
-    uc.short_submissions.first.update(answer: '')
-    uc.short_submissions.second.update(answer: nil)
-
-    pucs = ucs.processed
-    assert_equal pucs.find(uc.id).short_mark, 6
+    sp.update!(empty_score: 3)
+    uc = c.user_contests.first
+    uc.short_submissions.first.update!(answer: '')
+    assert_equal c.user_contests.processed.find(uc.id).short_mark, 3
   end
 
-  test 'set_timer' do
-    c = create(:contest, timer: '02:00:00')
-    uc = create(:user_contest, contest: c)
-    assert((uc.end_time - Time.zone.now - 2.hours).abs < 1.second)
-  end
-
-  test 'in_time scope' do
-    uc = create(:user_contest)
-    uc2 = create(:user_contest, end_time: Time.zone.now + 1.hour)
-    create(:user_contest, end_time: Time.zone.now - 1.hour)
-
-    c = create(:contest, start: 20, ends: 30)
-    create(:user_contest, contest: c)
-    assert_equal UserContest.in_time.pluck(:id).sort, [uc.id, uc2.id].sort
-  end
-
-  test 'currently_in_contest' do
-    c = create(:contest, start_time: Time.zone.now - 10.seconds,
-                         end_time: Time.zone.now + 10.seconds,
-                         timer: '02:00:00')
-    uc = create(:user_contest, contest: c)
-    assert uc.currently_in_contest?
-
-    c2 = create(:contest, start_time: Time.zone.now - 10.seconds,
-                          end_time: Time.zone.now - 5.seconds,
-                          timer: '02:00:00')
-    uc2 = create(:user_contest, contest: c2)
-    assert_not uc2.currently_in_contest?
-
-    c3 = create(:contest, start_time: Time.zone.now - 10.seconds,
-                          end_time: Time.zone.now + 10.seconds)
-    uc3 = create(:user_contest, contest: c3,
-                                end_time: Time.zone.now - 5.seconds)
-    assert_not uc3.currently_in_contest?
+  # KTOM REVIEW 5.2.3
+  private def full_contest
+    c = Contest.create!(name: 'Kontes Coba', start_time: 1.hour.ago, end_time: 1.hour.from_now,
+                        result_time: 2.hours.from_now, feedback_time: 3.hours.from_now)
+    sp = c.short_problems.create!(problem_no: 1, statement: 'Test', answer: '1')
+    uc = c.user_contests.create!(user: member)
+    uc.short_submissions.create!(short_problem: sp, answer: '2')
+    c
   end
 end

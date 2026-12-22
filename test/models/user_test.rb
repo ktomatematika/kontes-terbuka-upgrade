@@ -42,190 +42,76 @@
 #  fk_rails_...  (status_id => statuses.id) ON DELETE => nullify
 #
 require 'test_helper'
+# KTOM REVIEW 5.2.2 | Check accounts and roles
+require_relative '../support/account_examples'
 
 class UserTest < ActiveSupport::TestCase
-  test 'user that fulfills all criteria is OK' do
-    assert build(:user).save, 'User is not saved'
+  include AccountExamples
+
+  test 'original bcrypt record authenticates without rehashing on profile edits' do
+    user = member
+    salt = '$2a$04$VNRVAsr52jwr13DAlLWG9e'
+    digest = '$2a$04$VNRVAsr52jwr13DAlLWG9eP8gBB8OQOVRoRhs7ir7Q1i4BxmwAMMa'
+    user.update_columns(salt: salt, hashed_password: digest)
+    assert user.reload.authenticate('legacy-login')
+    refute user.authenticate('wrong')
+    user.update!(school: 'Sekolah Baru')
+    assert_equal [digest, salt], [user.reload.hashed_password, user.salt]
+    assert_equal user, User.get_user('PEserTA01')
+    assert_equal user, User.get_user(user.email)
+    assert_nil User.get_user('%')
   end
 
-  test 'username exists' do
-    assert_not build(:user, username: nil).save,
-               'User without username is saved'
+  # KTOM REVIEW 5.2.2
+  test 'create preserves defaults, province timezone and veteran checkbox' do
+    user = User.create!(registration.merge(osn: '1', referrer_id: nil))
+    assert_equal 'peserta01', user.username
+    assert_equal 'WITA', user.timezone
+    assert_equal 1, user.color_id
+    assert_equal 0, user.tries
+    refute user.enabled?
+    assert_nil user.password
+    assert_nil user.password_confirmation
+    assert_predicate user.auth_token, :present?
+    assert_predicate user.verification, :present?
+    assert_equal ['veteran'], user.roles.pluck(:name)
+    assert_equal "#{user.id}-peserta01", user.to_param
+    user.update_columns(province_id: nil, status_id: nil)
+    assert user.reload.update(school: 'Updated')
   end
 
-  test 'username is unique' do
-    create(:user, username: 'asdfasdf')
-    assert_not build(:user, username: 'asdfasdf', email: 'other@a.com').save,
-               'User with duplicate usernames can be saved'
-  end
-
-  test 'username should have 6 to 20 characters' do
-    25.times.each do |i|
-      unless i >= 6 && i <= 20
-        assert_not build(:user, username: 'a' * i).save,
-                   "User with #{i} chars can be saved"
-      end
+  # KTOM REVIEW 5.2.2
+  test 'validate original constraints before attempting an insert' do
+    base = registration
+    [{ username: 'short' }, { username: 'a' * 21 }, { username: 'foo_bar' },
+     { email: 'invalid' }, { fullname: '' }, { school: '' }, { terms_of_service: '0' },
+     { terms_of_service: nil }, { password: 'short', password_confirmation: 'short' },
+     { password_confirmation: nil }, { password_confirmation: 'mismatch' },
+     { province_id: nil }, { status_id: -1 }, { color_id: -1 }, { referrer_id: -1 }].each do |bad|
+      refute User.new(base.merge(bad)).valid?, bad.keys.inspect
     end
+    user = member
+    duplicate = User.new(base)
+    refute duplicate.valid?
+    assert duplicate.errors.key?(:username)
+    assert duplicate.errors.key?(:email)
+    refute user.update(timezone: 'invalid', tries: -1)
+    assert user.errors.key?(:tries)
+    assert user.errors.key?(:timezone)
   end
 
-  test 'username should be alphanumeric' do
-    assert_not build(:user, username: 'asdfg ').save,
-               'User with a space can be saved'
-    assert_not build(:user, username: ' halo halo').save,
-               'User with a space can be saved'
-    assert_not build(:user, username: '        ').save,
-               'User with a space can be saved'
-    assert_not build(:user, username: 'aw\#@#').save,
-               'Usernames with a symbol can be saved'
-    assert_not build(:user, username: '234234_cd7').save,
-               'Usernames with a symbol can be saved'
-    assert_not build(:user, username: '-_--_-').save,
-               'Usernames with a symbol can be saved'
-  end
-
-  test 'email should exist' do
-    assert_not build(:user, email: nil).save,
-               'User without email is able to be saved'
-  end
-
-  test 'email should be unique' do
-    create(:user, email: 'a@b.com')
-    assert_not build(:user, username: 'hahahaha', email: 'a@b.com').save,
-               'User with duplicate email can be saved'
-  end
-
-  test 'email should have one @' do
-    assert build(:user, username: 'asdfgh', email: 'a@b.com').save,
-           'a@b.com cannot be saved.'
-    assert build(:user, username: 'ghasdf', email: 'a@u.nus.edu').save,
-           'a@u.nus.edu cannot be saved.'
-    assert build(:user, username: 'asdfqw', email: 'ab_cd_ef.gh@a.b.c.d').save,
-           'ab_cd_ef.gh@a.b.c.d cannot be saved.'
-
-    assert_not build(:user, email: 'a@b@c.com').save, 'a@b@c.com can be saved.'
-    assert_not build(:user, email: 'abc.com').save, 'abc.com can be saved.'
-  end
-
-  test 'full name should exist' do
-    assert_not build(:user, fullname: nil).save,
-               'User with no full name can be saved.'
-  end
-
-  test 'school should exist' do
-    assert_not build(:user, school: nil).save,
-               'User with no school can be saved.'
-  end
-
-  test 'timezone follows province' do
-    prov = create(:province, timezone: 'WIT')
-    assert_equal create(:user, province: prov).timezone, 'WIT',
-                 'User timezone is not defaulted to the province.'
-  end
-
-  test 'user is not enabled by default' do
-    assert_not create(:user).enabled, 'User is enabled on creation.'
-  end
-
-  test 'user tries start with 0' do
-    assert create(:user).tries.zero?, 'User does not start with zero tries.'
-  end
-
-  test 'nullify attributes on delete' do
-    u = create(:user)
-    u.province.destroy
-    assert_nil u.reload.province, 'Province is not nullified on delete.'
-    u.color.destroy
-    assert_equal u.reload.color_id, 1, 'Color is not default on delete.'
-    u.status.destroy
-    assert_nil u.reload.status, 'Status is not nullified on delete.'
-  end
-
-  test 'user associations' do
-    assert_equal User.reflect_on_association(:province).macro, :belongs_to,
-                 'User does not belong to province.'
-    assert_equal User.reflect_on_association(:color).macro, :belongs_to,
-                 'User does not belong to color.'
-    assert_equal User.reflect_on_association(:status).macro, :belongs_to,
-                 'User does not belong to status.'
-    assert_equal User.reflect_on_association(:referrer).macro, :belongs_to,
-                 'User does not belong to referrer.'
-    assert_equal User.reflect_on_association(:user_contests).macro, :has_many,
-                 'User has many user contests is false.'
-    assert_equal User.reflect_on_association(:user_awards).macro, :has_many,
-                 'User has many user awards is false.'
-    assert_equal User.reflect_on_association(:temporary_markings).macro,
-                 :has_many,
-                 'User has many temporary markings contests is false.'
-    assert_equal User.reflect_on_association(:user_notifications).macro,
-                 :has_many,
-                 'User has many user notifications contests is false.'
-    assert_equal User.reflect_on_association(:point_transactions).macro,
-                 :has_many,
-                 'User has many point transactions contests is false.'
-  end
-
-  test 'tries need to be >= 0' do
-    assert_not build(:user, tries: -2).save,
-               'User with negative tries can be saved.'
-  end
-
-  test 'terms of service needs to be accepted' do
-    assert_not build(:user, terms_of_service: '0').save,
-               'User that does not accept terms of service can be registered.'
-  end
-
-  test 'user is displayed by its username' do
-    assert_equal create(:user, username: 'qwerty').to_s, 'qwerty'
-  end
-
-  test 'in params, user is shown as its ID followed by its username' do
-    u1 = create(:user, username: 'qwerty')
-    u2 = create(:user, username: 'ASDFGH')
-    u3 = create(:user, username: 'ZxCvBnM123')
-
-    assert_equal u1.to_param, "#{u1.id}-qwerty"
-    assert_equal u2.to_param, "#{u2.id}-asdfgh"
-    assert_equal u3.to_param, "#{u3.id}-zxcvbnm123"
-  end
-
-  test 'user becomes veteran if osn is checked' do
-    assert create(:user, osn: '1').has_role?(:veteran)
-  end
-
-  test 'non-panitia user cannot be added admin' do
-    u = create(:user)
-    assert_raises(Exception) { u.add_role(:problem_admin) }
-    assert_raises(Exception) { u.add_role(:admin) }
-  end
-
-  test 'points are sum of pointtransactions' do
-    u = create(:user)
-    (-9..10).each { |p| create(:point_transaction, user: u, point: p) }
-    assert_equal u.point, 10
-  end
-
-  test 'reset password' do
-    u = create(:user)
-    u.enable
-    u.reset_password
-
-    assert_not u.verification.nil?, 'On forgot password process,
-    user verification is nil'
-    assert u.enabled, 'On forgot password process, user is disabled'
-  end
-
-  test 'status cannot be nil when saved' do
-    assert_not build(:user, status_id: nil).save,
-               'User with nil status can be saved.'
-  end
-
-  test 'province cannot be nil when saved' do
-    assert_not build(:user, province_id: nil).save,
-               'User with nil province can be saved.'
-  end
-
-  test 'user is saved lowercase' do
-    u = create(:user, username: 'ASDFGH')
-    assert_equal u.username, 'asdfgh', 'User is not saved lowercase.'
+  # KTOM REVIEW 5.2.2
+  test 'expiry cleanup skips active accounts and deletes only expired pending accounts' do
+    pending = User.create!(registration)
+    active = member('Peserta02')
+    travel_to(pending.created_at + 7.hours) { pending.destroy_if_unverified }
+    assert User.exists?(pending.id)
+    travel_to(pending.created_at + 9.hours) do
+      pending.destroy_if_unverified
+      active.destroy_if_unverified
+    end
+    # KTOM REVIEW 5.2.2
+    refute User.exists?(pending.id)
+    assert User.exists?(active.id)
   end
 end

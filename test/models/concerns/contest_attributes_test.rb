@@ -4,17 +4,19 @@ require 'test_helper'
 
 class ContestAttributesTest < ActiveSupport::TestCase
   test 'contest to string follows its name' do
-    assert_equal create(:contest, name: 'asdf').to_s, 'asdf',
+    # KTOM REVIEW 5.2.3 | Check contest records
+    assert_equal contest(name: 'asdf').to_s, 'asdf',
                  'Contest to_s does not equal its name.'
   end
 
   test 'contest params is ID, dash, name with only lowercase letters,
   numbers and dashes' do
-    c1 = create(:contest, name: 'Kontes halo')
-    c2 = create(:contest, name: 'kontes!@#$%^&*23')
-    c3 = create(:contest, name: 'aSdFgHjK')
-    c4 = create(:contest, name: 'q  e  r')
-    c5 = create(:contest, name: '234234kontes asal_aja')
+    # KTOM REVIEW 5.2.3
+    c1 = contest(name: 'Kontes halo')
+    c2 = contest(name: 'kontes!@#$%^&*23')
+    c3 = contest(name: 'aSdFgHjK')
+    c4 = contest(name: 'q  e  r')
+    c5 = contest(name: '234234kontes asal_aja')
 
     assert_equal c1.to_param, "#{c1.id}-kontes-halo",
                  "#{c1} become #{c1.to_param}."
@@ -29,12 +31,13 @@ class ContestAttributesTest < ActiveSupport::TestCase
   end
 
   test 'contest helper methods' do
-    c1 = create(:contest, start: -40, ends: -20, result: -10, feedback: -5)
-    c2 = create(:contest, start: -40, ends: -20, result: -10, feedback: 40)
-    c3 = create(:contest, start: -40, ends: -20, result: 30, feedback: 40)
-    c4 = create(:contest, start: -40, ends: -20, result: 30, feedback: 40)
-    c5 = create(:contest, start: -40, ends: 20, result: 30, feedback: 40)
-    c6 = create(:contest, start: 10, ends: 20, result: 30, feedback: 40)
+    # KTOM REVIEW 5.2.3
+    c1 = contest(start: -40, ends: -20, result: -10, feedback: -5)
+    c2 = contest(start: -40, ends: -20, result: -10, feedback: 40)
+    c3 = contest(start: -40, ends: -20, result: 30, feedback: 40)
+    c4 = contest(start: -40, ends: -20, result: 30, feedback: 40)
+    c5 = contest(start: -40, ends: 20, result: 30, feedback: 40)
+    c6 = contest(start: 10, ends: 20, result: 30, feedback: 40)
 
     assert c1.started?, 'started helper method fail'
     assert c2.started?, 'started helper method fail'
@@ -71,23 +74,33 @@ class ContestAttributesTest < ActiveSupport::TestCase
   end
 
   test 'max score' do
-    c1 = create(:contest)
-    c2 = create(:contest)
+    # KTOM REVIEW 5.2.3
+    c1 = contest
+    c2 = contest
 
     10.times.each do |i|
-      create(:short_problem, contest: c1, problem_no: i + 1, correct_score: 4)
+      ShortProblem.create!(statement: 'Test', answer: '1', contest: c1, problem_no: i + 1, correct_score: 4)
     end
     7.times.each do |i|
-      create(:long_problem, contest: c1, problem_no: i + 1, max_score: 10)
+      # KTOM REVIEW 5.2.3
+      LongProblem.create!(statement: 'Test', contest: c1, problem_no: i + 1, max_score: 10)
     end
     5.times.each do |i|
-      create(:short_problem, contest: c2, problem_no: i + 1, correct_score: 4)
+      ShortProblem.create!(statement: 'Test', answer: '1', contest: c2, problem_no: i + 1, correct_score: 4)
     end
     3.times.each do |i|
-      create(:long_problem, contest: c2, problem_no: i + 1, max_score: 9)
+      # KTOM REVIEW 5.2.3
+      LongProblem.create!(statement: 'Test', contest: c2, problem_no: i + 1, max_score: 9)
     end
 
     assert_equal c1.max_score, 4 * 10 + 10 * 7
     assert_equal c2.max_score, 4 * 5 + 9 * 3
+  end
+
+  # KTOM REVIEW 5.2.3
+  private def contest(name: 'Kontes Coba', start: 0, ends: 20, result: 40, feedback: 60)
+    Contest.create!(name: name, start_time: Time.zone.now + start.seconds,
+                    end_time: Time.zone.now + ends.seconds, result_time: Time.zone.now + result.seconds,
+                    feedback_time: Time.zone.now + feedback.seconds)
   end
 end
