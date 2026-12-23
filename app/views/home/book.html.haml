@@ -1,3 +1,6 @@
+-# KTOM REVIEW 4.2.3 | Show public information
+- content_for :page_attributes do
+  info-page
 .container.text-justify
   %h1 Buku Kontes Terbuka Olimpiade Matematika
   %p
@@ -5,7 +8,8 @@
     Ayok punyai buku KTOM!
 
   .row#buku-buku
-    %a.col-sm-4.book-col{ href: 'https://bit.ly/BukuKTOM5', target: '_blank' }
+    -# KTOM REVIEW 4.2.3
+    %a.col-sm-4.book-col{ href: 'https://bit.ly/BukuKTOM5', target: '_blank', rel: 'noopener noreferrer' }
       .book-container
         = image_tag 'buku/buku5.png', alt: 'Buku KTOM 5',
           class: 'center-block img-buku-ktom'
@@ -16,10 +20,9 @@
     Buku <b>KTOM 5</b> adalah buku terbaru kami yang berisi soal dan solusi KTO Matematika tahun 2022. Buku ini cocok untuk Anda yang butuh banyak latihan soal.
 
   .row#buku-buku
-    %a.col-sm-4.book-col{ href: 'https://bit.ly/BukuKTOM-A', target: '_blank' }
+    -# KTOM REVIEW 4.2.3
+    %a.col-sm-4.book-col{ href: 'https://bit.ly/BukuKTOM-A', target: '_blank', rel: 'noopener noreferrer' }
       .book-container
-        = image_tag 'buku/bukuktoma.jpg', alt: 'Buku KTOM-A',
-          class: 'center-block img-buku-ktom'
         Buku Kawan Tanding<br>
         Olimpiade Matematika-A (KTOM-A)<br>
         Berisi Materi Olimpiade Matematika
@@ -35,8 +38,7 @@
   .row#buku-buku
     %a.col-sm-4.book-col{ href: 'https://bit.ly/BukuKTOM4'}
       .book-container
-        = image_tag 'buku/buku4.jpg', alt: 'Buku KTOM 4',
-          class: 'center-block img-buku-ktom'
+        -# KTOM REVIEW 4.2.3
         Buku KTO Matematika 4<br>
         Soal dan Solusi Januari - Desember 2020
     %a.col-sm-4.book-col{ href: 'https://bit.ly/BukuKTOM3'}
@@ -45,7 +47,8 @@
           class: 'center-block img-buku-ktom'
         Buku KTO Matematika 3<br>
         Soal dan Solusi Juli - Desember 2016
-    %a.col-sm-4.book-col{ href: 'https://bit.ly/BukuKTOM2', target: '_blank' }
+    -# KTOM REVIEW 4.2.3
+    %a.col-sm-4.book-col{ href: 'https://bit.ly/BukuKTOM2', target: '_blank', rel: 'noopener noreferrer' }
       .book-container
         = image_tag 'buku/buku2.png', alt: 'Buku KTOM 2',
           class: 'img-responsive center-block img-buku-ktom'

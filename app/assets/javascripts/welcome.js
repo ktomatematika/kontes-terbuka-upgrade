@@ -1,24 +1,21 @@
-$(document).on('turbolinks:load', function() {
-  var next_contest = $('#welcome-contest-data');
-  if (next_contest.length !== 0) {
-    var contest_text;
+// KTOM REVIEW 4.2.1 | Render the welcome page
+$(function() {
+  var next = $('#welcome-next-contest');
+  if (!next.length) { return; }
 
-    if (next_contest.data('name') === null) {
-      contest_text = '';
-    } else {
-      var start = erb_to_date(next_contest.data('start-time'));
-      var end = erb_to_date(next_contest.data('end-time'));
-      var name = next_contest.data('name');
-
-      if (next_contest.data('currently-in-contest')) {
-        contest_text = 'Kontes berikutnya: ' + name +
-          ' (KONTES SUDAH DIMULAI!)';
-      } else {
-        contest_text = 'Kontes berikutnya: ' + name + ' (' +
-            start.format_indo() + '\u2013' +
-            end.format_indo() + ')';
-      }
+  var start = Date.parse(next.data('start'));
+  var end = Date.parse(next.data('end'));
+  function announce() {
+    var now = Date.now();
+    if (now >= end) {
+      next.hide();
+      clearInterval(timer);
+    } else if (now >= start) {
+      // KTOM REVIEW 4.2.1
+      next.find('span').text('(KONTES SUDAH DIMULAI!)');
     }
-    $('#welcome-next-contest').text(contest_text);
   }
+  var timer = setInterval(announce, 1000);
+  announce();
+  $(window).one('pagehide', function() { clearInterval(timer); });
 });
