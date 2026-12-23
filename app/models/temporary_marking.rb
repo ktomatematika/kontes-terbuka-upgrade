@@ -22,8 +22,8 @@
 #  fk_rails_...  (user_id => users.id) ON DELETE => cascade
 #
 class TemporaryMarking < ActiveRecord::Base
-  has_paper_trail
 
+  # KTOM REVIEW 3.5.4 | Save provisional marks
   # Associations
   belongs_to :user
   belongs_to :long_submission

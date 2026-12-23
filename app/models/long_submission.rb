@@ -22,9 +22,8 @@
 #  fk_rails_...  (user_contest_id => user_contests.id) ON DELETE => cascade
 #
 class LongSubmission < ActiveRecord::Base
-  has_paper_trail
-  schema_validations except: :feedback
 
+  # KTOM REVIEW 3.5.3 | Store long answers and pages
   # Associations
   belongs_to :user_contest
   belongs_to :long_problem
@@ -51,31 +50,19 @@ class LongSubmission < ActiveRecord::Base
   end
 
   def self.text_to_score(txt)
-    txt == '-' ? nil : txt.to_i
-  end
+    # KTOM REVIEW 3.5.3
+    return nil if txt == '-'
+    raise ArgumentError unless txt.to_s.match?(/\A[0-9]+\z/)
 
-  def zip_location
-    "#{location}.zip"
+    Integer(txt, 10)
   end
 
   def compress
-    require 'zip'
-    filenames = Dir.entries("#{location}/").reject do |f|
-      File.directory? f
-    end
-
-    File.delete(zip_location) if File.file?(zip_location)
-    Zip::File.open(zip_location, Zip::File::CREATE) do |zipfile|
-      filenames.each do |filename|
-        zipfile.add filename, "#{location}/#{filename}"
-      end
-    end
+    # KTOM REVIEW 3.5.3
+    ZipFileGenerator.new(submission_pages.order(:page_number).map(&:path)).write
   end
 
   def location
-    Rails.root.join('public', 'contest_files', 'submissions',
-                    "kontes#{long_problem.contest_id}",
-                    "no#{long_problem.problem_no}",
-                    "peserta#{user_contest_id}").to_s.freeze
+    long_problem.submissions_location.join("peserta#{user_contest_id}")
   end
 end
