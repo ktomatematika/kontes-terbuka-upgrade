@@ -1,12 +1,18 @@
 # frozen_string_literal: true
 
 Rails.application.routes.draw do
+  # KTOM REVIEW 2.4.1 | Keep the original entry points
+  get 'up' => 'rails/health#show', as: :rails_health_check
+  next unless Rails.env.development? || Rails.env.test?
+
+  get 'maintenance' => 'application#maintenance', as: :maintenance
   root 'welcome#index'
   # Comment root and uncomment these to enter maintenance mode:
   # root 'application#maintenance'
   # match '*path', to: 'application#maintenance', via: :all
 
-  resources :users do
+  # KTOM REVIEW 2.4.2 | Map accounts, roles and public pages
+  resources :users, constraints: { id: /\d+(?:-[a-zA-Z0-9]+)?/ } do
     member do
       get 'change-password', to: 'users#change_password'
       post 'change-password', to: 'users#process_change_password'
@@ -40,7 +46,9 @@ Rails.application.routes.draw do
       end
     end
 
-    resource :about_user, path: '/about-user', only: %i[create edit update destroy]
+    resource :about_user, path: '/about-user', only: %i[create edit update destroy] do
+      get :image
+    end
   end
 
   resources :roles, only: %i[create destroy] do
@@ -49,6 +57,7 @@ Rails.application.routes.draw do
     end
   end
 
+  # KTOM REVIEW 2.4.3 | Route contest resources
   resources :contests, except: [:edit], shallow: true do
     member do
       get 'admin', to: 'contests#admin'
@@ -62,7 +71,6 @@ Rails.application.routes.draw do
       get 'reports', to: 'contests#download_reports'
       post 'refresh', to: 'contests#refresh'
       post 'send_certificates', to: 'contests#send_certificates'
-      post 'merge', to: 'contests#merge'
     end
 
     resources :user_contests, path: '/user-contests', only: %i[new create] do
@@ -122,7 +130,8 @@ Rails.application.routes.draw do
       end
     end
 
-    resources :feedback_questions, path: '/feedback-questions',
+    # KTOM REVIEW 2.4.3 | Retain the contest ID for question authorization
+    resources :feedback_questions, path: '/feedback-questions', shallow: false,
                                    except: %i[index new show] do
       collection do
         post 'copy', to: 'feedback_questions#copy_across_contests'
@@ -149,6 +158,8 @@ Rails.application.routes.draw do
   %w[faq faqs pertanyaan].each { |r| get "/#{r}", to: 'home#faq' }
   %w[book books buku].each { |r| get "/#{r}", to: 'home#book' }
   %w[donate donasi sumbang].each { |r| get "/#{r}", to: 'home#donate' }
+  # KTOM REVIEW 2.4.2
+  get '/about/:id/portrait', to: 'home#portrait', as: :portrait
   %w[about tentang].each { |r| get "/#{r}", to: 'home#about' }
   %w[privacy privasi].each { |r| get "/#{r}", to: 'home#privacy' }
   %w[terms syarat ketentuan].each { |r| get "/#{r}", to: 'home#terms' }
@@ -159,5 +170,4 @@ Rails.application.routes.draw do
   delete '/masq', to: 'home#unmasq'
   resources :long_submissions, only: :new
 
-  match '*path', to: 'errors#error_4xx', via: :all
 end
