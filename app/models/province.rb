@@ -15,8 +15,8 @@
 #  index_provinces_on_name  (name) UNIQUE
 #
 class Province < ActiveRecord::Base
-  has_paper_trail
 
+  # KTOM REVIEW 3.2.3 | Keep account lookup models loadable
   # Associations
   has_many :users
 
