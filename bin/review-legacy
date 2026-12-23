@@ -1,0 +1,10 @@
+#!/usr/bin/env ruby
+# KTOM REVIEW 2.5.1 | Inspect local jobs and accounts
+require_relative '../config/environment'
+abort 'Use an isolated check database' unless (Rails.env.test? || Rails.env.development?) &&
+  ActiveRecord::Base.connection_db_config.database.match?(/\Akontes_terbuka_upgrade_check_(test|development)\z/)
+abort 'Pass one sanitized public directory' unless ARGV.one? && File.directory?(ARGV.first)
+ActiveRecord::Base.transaction do
+  ActiveRecord::Base.connection.execute('SET TRANSACTION READ ONLY')
+  puts JSON.pretty_generate(LegacyReview.new(ARGV.first).report)
+end

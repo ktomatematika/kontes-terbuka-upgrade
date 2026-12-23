@@ -1,0 +1,31 @@
+# KTOM REVIEW 2.5.3 | Render previews and PDFs
+import os
+import sys
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+
+runtime = Path(sys.prefix).parent
+os.environ.update(PLAYWRIGHT_BROWSERS_PATH=str(runtime/'browsers'),
+                  LD_LIBRARY_PATH=str(runtime/'usr/lib/x86_64-linux-gnu'),
+                  FONTCONFIG_FILE=str(runtime/'fonts.conf'))
+import base64
+image = base64.b64encode(sys.stdin.buffer.read()).decode('ascii')
+with sync_playwright() as p:
+    browser = p.chromium.launch(headless=True)
+    try:
+        page = browser.new_page(offline=True)
+        page.route('**/*', lambda route: route.abort())
+        png = page.evaluate("""async data => {
+            const image = new Image();
+            image.src = 'data:image/' + data;
+            await image.decode();
+            const scale = Math.min(1, 150 / image.width, 150 / image.height);
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.round(image.width * scale));
+            canvas.height = Math.max(1, Math.round(image.height * scale));
+            canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+            return canvas.toDataURL().split(',')[1];
+        }""", sys.argv[1] + ';base64,' + image)
+        sys.stdout.buffer.write(base64.b64decode(png))
+    finally:
+        browser.close()

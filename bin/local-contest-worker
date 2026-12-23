@@ -1,0 +1,9 @@
+#!/usr/bin/env ruby
+# KTOM REVIEW 2.5.1 | Inspect local jobs and accounts
+require_relative '../config/environment'
+abort 'Use a disposable local database' unless (Rails.env.test? || Rails.env.development?) &&
+  ActiveRecord::Base.connection_db_config.database.match?(/\Akontes_terbuka_upgrade_(?:check|ui[0-9a-f]{12})_(?:test|development)\z/)
+while ContestJob.run_one
+  # Stop once all currently due tasks have run.
+end
+abort 'Check local contest jobs' if ContestJob.local.where('attempts > 0').exists?
