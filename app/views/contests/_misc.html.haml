@@ -1,15 +1,17 @@
-- if can?(:read_problems, Contest) || can?(:refresh, contest) || can?(:send_certificates, contest)
+-# KTOM REVIEW 4.6.1 | Present results and organizer controls
+- if can?(:read_problems, contest) || can?(:refresh, contest) || can?(:send_certificates, contest)
   %h2 Macam-macam
 
-- if can? :send_certificates, contest
+- if can?(:send_certificates, contest) && contest.result_released? && contest.feedback_closed?
   %h3 Sertifikat
   %p Sertifikat terkirim: #{certificate_statistics(contest)}
-  = link_to 'Kirim sertifikat manual', send_certificates_contest_path(contest),
+  -# KTOM REVIEW 4.6.1
+  = button_to 'Kirim sertifikat manual', send_certificates_contest_path(contest),
     method: :post, class: 'btn'
 
-- if can? :read_problems, Contest
+- if can? :read_problems, contest
   %h3 Masukkan Problems
-  = form_tag read_problems_contest_path, multipart: true,
+  = form_tag read_problems_contest_path(contest), multipart: true,
     class: 'form-horizontal' do
     .form-group
       = label_tag :problem_tex, 'Soal TeX', class: 'col-sm-4'
@@ -26,12 +28,8 @@
         = check_box_tag :compile_only
     = submit_tag 'Submit', class: 'btn'
 
-- if can? :refresh, contest
+-# KTOM REVIEW 4.6.1
+- if can?(:refresh, contest) && contest.result_released?
   %h3 Refresh
-  = link_to 'Refresh', refresh_contest_path(contest), method: :post,
-    class: 'btn'
-
-- if can? :edit, contest
-  %h3 Merge
-  = link_to 'Merge', merge_contest_path(contest), method: :post,
+  = button_to 'Refresh', refresh_contest_path(contest), method: :post,
     class: 'btn'

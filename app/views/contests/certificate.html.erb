@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<%# KTOM REVIEW 4.6.2 | Format printable and exported results %>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <title>Sertifikat KTO Matematika</title>
+  <style>
+    body { margin: 24px; color: #153955; font-family: serif; text-align: center; }
+    main { padding: 60px 20px; border: 8px double #b28c44; }
+    h1 { letter-spacing: 5px; font-size: 36px; }
+    h2 { font-size: 32px; overflow-wrap: anywhere; }
+    p { font-size: 22px; }
+  </style>
+</head>
+<body>
+  <main>
+    <img width="76" alt="KTOM" src="data:image/png;base64,<%= Base64.strict_encode64(Rails.root.join('app/assets/images/logo-hires.png').binread) %>">
+    <h1>SERTIFIKAT</h1>
+    <p>Diberikan kepada</p>
+    <h2><%= entry.user.fullname %></h2>
+    <p>sebagai <%= entry.award.presence ? "peraih medali #{entry.award}" : "peserta" %></p>
+    <h2><%= contest.name %></h2>
+    <p><%= contest.end_time.in_time_zone('Asia/Jakarta').strftime('%d-%m-%Y') %></p>
+    <p>Tim Kontes Terbuka Olimpiade Matematika</p>
+  </main>
+</body>
+</html>

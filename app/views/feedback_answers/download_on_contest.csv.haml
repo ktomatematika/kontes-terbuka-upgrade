@@ -1,4 +1,4 @@
-- require 'csv'
-= CSV.generate_line(@feedback_questions).strip.html_safe
+-# KTOM REVIEW 4.6.3 | Manage feedback and export answers
+!= csv_line(@feedback_questions.map(&:question))
 - @feedback_matrix.each do |arr|
-  = CSV.generate_line(arr).strip.html_safe
+  != csv_line(arr)

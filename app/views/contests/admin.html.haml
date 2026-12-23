@@ -4,8 +4,11 @@
 
   - if can?(:edit, @contest) || can?(:update_marking_scheme, @contest)
     = render 'edit'
+  -# KTOM REVIEW 4.6.1 | Present results and organizer controls
+  - if can?(:destroy, @contest)
+    = button_to 'Hapus kontes', contest_path(@contest), method: :delete, data: { confirm: 'Hapus kontes?' }
   = render 'downloads', contest: @contest
   = render 'misc', contest: @contest
-  = render 'short_problems/manage' if can? :manage, ShortProblem
-  = render 'long_problems/manage' if can?(:manage, LongProblem)
-  = render 'feedback_questions/manage' if can? :manage, FeedbackQuestion
+  = render 'short_problems/manage' if can? :create, ShortProblem
+  = render 'long_problems/manage' if can?(:create, LongProblem)
+  = render 'feedback_questions/manage' if can? :update, @contest

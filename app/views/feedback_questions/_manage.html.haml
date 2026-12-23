@@ -1,3 +1,5 @@
+-# KTOM REVIEW 4.6.3 | Manage feedback and export answers
+- locked = @contest.feedback_locked?
 %section
   %h2 Feedback Questions
   %table.table
@@ -8,32 +10,36 @@
       - @feedback_questions.each do |fq|
         %tr
           %td.text-justify= fq.question
-          %td= link_to 'Edit', [:edit, fq]
-          %td= link_to 'Hapus', fq, method: :delete,
-            data: { confirm: 'Apakah Anda yakin?' }
-  = link_to 'Hapus semua',
+          -# KTOM REVIEW 4.6.3
+          %td= link_to 'Edit', edit_contest_feedback_question_path(@contest, fq) unless locked
+          %td= button_to 'Hapus', contest_feedback_question_path(@contest, fq), method: :delete,
+            data: { confirm: 'Apakah Anda yakin?' } unless locked
+- unless locked
+  = button_to 'Hapus semua',
     contest_feedback_questions_path(@contest),
     data: { confirm: 'Apakah Anda yakin?' }, method: :delete,
     class: 'btn'
 
-%section
-  %h3 Copy pertanyaan feedback
-  = form_tag copy_contest_feedback_questions_path(@contest),
-    method: :post, class: 'form-inline' do
-    = select_tag 'other_contest_id',
-      options_for_select(Contest.order(id: :desc).pluck(:name, :id)),
-      class: 'form-control'
-    = submit_tag 'Copy', class: 'btn'
+  -# KTOM REVIEW 4.6.3
+  %section
+    %h3 Copy pertanyaan feedback
+    = form_tag copy_contest_feedback_questions_path(@contest),
+      method: :post, class: 'form-inline' do
+      = select_tag 'other_contest_id',
+        options_for_select(Contest.where.not(id: @contest.id).order(id: :desc).pluck(:name, :id)),
+        class: 'form-control'
+      = submit_tag 'Copy', class: 'btn'
 
-%section
-  %h3 Buat pertanyaan feedback
-  = form_for [@contest, @contest.feedback_questions.build],
-    html: { class: 'form-horizontal' } do |f|
-    .form-group
-      = f.label :question, class: 'col-sm-2'
-      .col-sm-10
-        = find_and_preserve do
+  -# KTOM REVIEW 4.6.3
+  %section
+    %h3 Buat pertanyaan feedback
+    = form_for [@contest, @contest.feedback_questions.build],
+      html: { class: 'form-horizontal' } do |f|
+      .form-group
+        = f.label :question, class: 'col-sm-2'
+        .col-sm-10
           = f.text_area :question, class: 'form-control'
-    .form-group
-      .col-sm-offset-2.col-sm-4
-        = f.submit 'Buat feedback qn', class: 'btn'
+      -# KTOM REVIEW 4.6.3
+      .form-group
+        .col-sm-offset-2.col-sm-4
+          = f.submit 'Buat feedback qn', class: 'btn'
