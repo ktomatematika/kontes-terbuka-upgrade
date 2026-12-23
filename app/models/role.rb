@@ -18,13 +18,21 @@
 #  index_roles_on_resource_id                             (resource_id)
 #
 class Role < ActiveRecord::Base
-  has_paper_trail
+  # KTOM REVIEW 3.3.2 | Separate global and problem roles
   scopify
+
+  GLOBAL_NAMES = %w[veteran panitia marking_manager problem_admin admin].freeze
+  scope :global, -> { where(resource_type: nil, resource_id: nil) }
+
+  def global?
+    resource_type.nil? && resource_id.nil?
+  end
 
   # Associations
   has_and_belongs_to_many :users, join_table: :users_roles
 
-  belongs_to :resource, polymorphic: true
+  # KTOM REVIEW 3.3.2
+  belongs_to :resource, polymorphic: true, optional: true
 
   # Validations
   validates :resource_type,
