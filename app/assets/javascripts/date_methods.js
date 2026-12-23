@@ -11,7 +11,8 @@ var DAYS_IN_A_WEEK = 7;
 
 // erb_to_date: converts date given by ERB in content_tags to JS Date.
 function erb_to_date(erb_string) {
-  return new Date(erb_string.slice(1, -1));
+  // KTOM REVIEW 4.3.1 | Update the contest clock
+  return new Date(erb_string);
 }
 
 /* compare_day: compares a day to another.

@@ -3,6 +3,8 @@
     %h1 Kontes-kontes
     %h4 Catatan: tanggal kontes-kontes berikutnya masih bisa berubah kapanpun.
 
+  -# KTOM REVIEW 4.3.3 | Present contest and enrollment state
+  = link_to 'Buat kontes', new_contest_path if can?(:create, Contest)
   = paginate @contests, 'offset'
   - @contests.each do |c|
     %a.contest-index-details{ href: contest_path(c) }

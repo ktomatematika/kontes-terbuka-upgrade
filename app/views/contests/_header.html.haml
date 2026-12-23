@@ -1,13 +1,15 @@
 %header#contest-info
-  %h1#contest-name
-  %h3#subtitle
-  %h3.update-regularly#time-remaining
-  - if user_contest&.currently_in_contest?
-    #contest-buttons
-      = link_to 'Download soal', problem_pdf_contest_path,
-        class: 'btn btn-lg', data: { turbolinks: false }
-      = link_to 'Lihat ulang aturan', new_contest_user_contest_path(contest),
-        class: 'btn btn-lg'
+  -# KTOM REVIEW 4.3.3 | Present contest and enrollment state
+  %h1#contest-name= contest.name
+  #contest-countdown
+    %h3#subtitle #{contest.start_time.to_indo} sampai #{contest.end_time.to_indo}
+    %h3.update-regularly#time-remaining
+  - if user_contest && !contest.ended?
+    %p= user_contest.currently_in_contest? ? 'Kontes sedang berlangsung' : 'Waktu Anda telah habis'
+    %p= user_contest.end_time.to_indo if user_contest.end_time
+    = link_to 'Lihat ulang aturan', new_contest_user_contest_path(contest), class: 'btn btn-lg'
+  - else
+    %p= contest.ended? ? 'Kontes telah selesai' : 'Kontes belum dimulai'
 
   %div
     - if can? :summary, contest

@@ -124,7 +124,8 @@ function show_prob(item) {
   }
 }
 
-$(document).on('turbolinks:load', function() {
+// KTOM REVIEW 4.3.2 | Populate the dashboard
+$(function() {
   show_prob(get_rand());
   $('.right-ganti-soal').contextmenu(function(e) {
     e.preventDefault();

@@ -4,7 +4,8 @@ function fill_contest_text() {
 
   var current_contest = $('#contest-data');
   if ($('#contest-data').length !== 0) {
-    $('#contest-name').text(current_contest.data('name'));
+    // KTOM REVIEW 4.3.1 | Update the contest clock
+    $('#contest-name').text(current_contest.attr('data-name'));
 
     var current_start_time = erb_to_date(
         current_contest.data('start-time'));
@@ -70,12 +71,13 @@ function fill_contest_text() {
       time_remaining = '';
     }
 
-    $('#subtitle').html(subtitle);
-    $('#time-remaining').html(time_remaining);
+    // KTOM REVIEW 4.3.1
+    $('#subtitle').text(subtitle);
+    $('#time-remaining').text(time_remaining);
   }
 }
 
-$(document).on('turbolinks:load', function() {
+$(function() {
   var show_contest_about = false;
   var show_all_problems = false;
   var show_own_results = false;
