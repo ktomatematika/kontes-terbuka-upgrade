@@ -19,7 +19,8 @@ module AboutUsersHelper
     users.each_with_index do |data, index|
       base_class = 'about-us-person col-md-4 col-sm-6'
       inner_tags = []
-      inner_tags.append(content_tag(:img, nil, style: 'border-radius: 50%;', src: data.image.url(:small)))
+      # KTOM REVIEW 3.9.1 | Manage committee portraits
+      inner_tags.append(image_tag(portrait_path(data), style: 'border-radius: 50%;', alt: data.name)) if data.thumbnail&.file?
       inner_tags.append(content_tag(:h3, data.name.to_s))
       generated_divs.append(content_tag(:div, nil,
                                         class: base_class.to_s,

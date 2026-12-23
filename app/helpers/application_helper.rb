@@ -1,11 +1,13 @@
 # frozen_string_literal: true
 
+# KTOM REVIEW 3.9.2 | Render public and account pages
+require 'csv'
+
 module ApplicationHelper
-  # Helper to set User ID feature of Google Analytics.
-  def track_uid
-    # rubocop:disable Rails/OutputSafety
-    "ga('set', 'userId', #{current_user.id})".html_safe unless current_user.nil?
-    # rubocop:enable Rails/OutputSafety
+  def csv_line(row)
+    CSV.generate_line(row.map do |v|
+      v.is_a?(String) && v.match?(/\A[[:space:]]*[=+@-]/) ? "'#{v}" : v
+    end).chomp
   end
 
   # Helper to create rows of data.
@@ -34,7 +36,10 @@ module ApplicationHelper
     delimiters = %w($ \[ \])
     render = true
     safe_join(latex_split(text, delimiters).map do |txt|
-      if delimiters.include? txt
+      # KTOM REVIEW 3.9.2
+      if txt.empty?
+        txt
+      elsif delimiters.include? txt
         render = !render
         txt
       elsif !render
@@ -64,19 +69,22 @@ module ApplicationHelper
     starting_classes.tap do |sc|
       sc.push('disabled') unless user.enabled?
       sc.push('veteran') if user.has_cached_role? :veteran
-      sc.push('current') if defined?(current_user) && user.id == current_user.id
+      # KTOM REVIEW 3.9.2
+      sc.push('current') if defined?(current_user) && user.id == current_user&.id
     end
   end
 
   # Helper to display point image.
   def point_image
-    inline_svg 'point.svg', class: 'point-image'
+    # KTOM REVIEW 3.9.2
+    image_tag 'point.svg', class: 'point-image', alt: 'Kubus'
   end
 
   # Helper for home#admin to display koreksian
   def list_of_problems(long_prob)
     text = long_prob.to_s
-    text += ' (laporan sudah)' if long_prob.report?
+    # KTOM REVIEW 3.9.2
+    text += ' (laporan sudah)' if long_prob.report_file_name.present?
     link_to text, long_problem_temporary_markings_path(long_problem_id: long_prob.id)
   end
 
