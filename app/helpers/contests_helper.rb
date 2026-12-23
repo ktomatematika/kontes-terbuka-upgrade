@@ -1,22 +1,7 @@
 # frozen_string_literal: true
 
 module ContestsHelper
-  # This is the hash that will be used in contests#index.
-  def contests_info_hash
-    {}.tap do |result|
-      @contests.each do |c|
-        result[c.id] = {
-          name: c.name,
-          start_time: c.start_time,
-          end_time: c.end_time,
-          number_of_short_questions: ShortProblem.where(contest: c).length,
-          number_of_long_questions: LongProblem.where(contest: c).length,
-          path: contest_path(c)
-        }
-      end
-    end
-  end
-
+  # KTOM REVIEW 3.4.3 | Display contest state
   # Helper for contests#contest_aside_info.
   def aside_display_unanswered(problem_no)
     content_tag :div, "No. #{problem_no}: belum terjawab", class: 'text-danger'
@@ -63,7 +48,8 @@ module ContestsHelper
 
   # Helper for contests#_results.
   def mask_score?(long_problem)
-    !@contest.result_released && current_user.has_cached_role?(:marker,
+    # KTOM REVIEW 3.4.3
+    !@contest.result_released && current_user.has_role?(:marker,
                                                                long_problem)
   end
 
@@ -118,6 +104,18 @@ module ContestsHelper
 
     'text-danger'
   end
+
+  # KTOM REVIEW 3.4.3
+  def contest_rules(contest)
+    replacements = { '%name' => contest.name }
+    %i[start_time end_time result_time feedback_time].each do |key|
+      replacements["%#{key}"] = contest.public_send(key).to_indo
+    end
+    text = contest.rule.to_s.gsub(Regexp.union(replacements.keys), replacements)
+    safe_join(text.split('%1hal1soal', -1).map { |part| markdown_render(part) },
+              image_tag('1hal1soal.png', alt: 'Penjelasan 1 soal di 1 halaman', class: 'img-responsive'))
+  end
+
 
   def certificate_statistics(contest)
     "#{contest.user_contests.where(certificate_sent: true).count} dari " \
