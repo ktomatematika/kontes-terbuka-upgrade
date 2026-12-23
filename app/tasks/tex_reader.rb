@@ -9,54 +9,56 @@ class TexReader
   def initialize(ctst, answers, tex)
     @contest = ctst
     @answers = answers
-    @contest.update(problem_tex: tex)
+    # KTOM REVIEW 3.7.2 | Read and compile problem sources
+    raise PrivateFiles::Invalid unless tex.is_a?(ActionDispatch::Http::UploadedFile) &&
+                                      tex.size.between?(1, 2.megabytes)
+
+    @source = tex.read.force_encoding('UTF-8')
+    raise PrivateFiles::Invalid unless @source.valid_encoding? && !@source.include?("\0")
   end
 
-  def run
-    Contest.transaction do
-      insert_problems
-      compile_tex
-      update_contest_pdf
+  # KTOM REVIEW 3.7.2
+  def run(compile_only: false)
+    pdf = compile_tex
+    @contest.with_lock do
+      insert_problems unless compile_only
+      @contest.write_file(:problem_tex, 'soal.tex', 'text/x-tex', @source)
+      @contest.write_file(:problem_pdf, 'soal.pdf', 'application/pdf', pdf)
     end
   end
 
   def insert_problems
+    # KTOM REVIEW 3.7.2
+    raise PrivateFiles::Invalid unless sp_process.present? || lp_process.present?
+
     sp_process&.each_with_index do |sp, index|
       ans = @answers[index]
       ans = 0 if ans.nil?
-      ShortProblem.create(contest: @contest, problem_no: (index + 1),
+      ShortProblem.create!(contest: @contest, problem_no: (index + 1),
                           statement: sp, answer: ans)
     end
 
     lp_process&.each_with_index do |lp, index|
-      LongProblem.create(contest: @contest, problem_no: (index + 1),
+      # KTOM REVIEW 3.7.2
+      LongProblem.create!(contest: @contest, problem_no: (index + 1),
                          statement: lp)
     end
   end
 
   def compile_tex
-    tex_path = @contest.problem_tex.path
+    # KTOM REVIEW 3.7.2
+    Dir.mktmpdir do |dir|
+      File.binwrite(File.join(dir, 'soal.tex'), @source)
+      # Copy logo to be included in the PDF file
+      FileUtils.cp(Rails.root.join('app/assets/images/logo-hires.png'), File.join(dir, 'logo.png'))
+      env = { 'HOME' => Dir.home, 'PATH' => '/usr/bin:/bin', 'KTOM_TOOLS' => ENV['KTOM_TOOLS'] }
+      ok = system(env, '/usr/bin/timeout', '75', '/bin/bash', Rails.root.join('bin/compile-tex').to_s,
+                  chdir: dir, unsetenv_others: true, out: File::NULL, err: File::NULL)
+      raise PrivateFiles::Invalid unless ok && File.file?(File.join(dir, 'soal.pdf'))
 
-    # Copy logo to be included in the PDF file
-    FileUtils.cp(
-      Rails.root.join('app/assets/images/logo-hires.png').to_s,
-      "#{File.dirname(tex_path)}/logo.png"
-    )
-
-    Dir.chdir(File.dirname(tex_path)) do
-      cmd_log = ''
-      # compile 3 times to get references in pdflatex right
-      3.times { cmd_log += compile_and_create_log }
-      Mailgun.send_message contest: @contest, subject: 'Log pdflatex',
-                           text: cmd_log, to: 'kto.official@gmail.com'
-      raise 'TexReader Error' unless $CHILD_STATUS.exitstatus.zero?
+      # KTOM REVIEW 3.7.2
+      File.binread(File.join(dir, 'soal.pdf'))
     end
-  end
-
-  private def compile_and_create_log
-    "#{`echo $PATH`}\n\n" \
-      "#{`pdflatex -interaction=nonstopmode #{@contest.problem_tex.path}`}" \
-      "\n\n\n"
   end
 
   private def sp_process
@@ -68,7 +70,8 @@ class TexReader
   end
 
   private def get_boundaries_from_separator(start_separator, end_separator)
-    tex_file = Paperclip.io_adapters.for(@contest.problem_tex).read
+    # KTOM REVIEW 3.7.2
+    tex_file = @source
     start_index = tex_file.index(start_separator)
     end_index = tex_file.index(end_separator)
 
@@ -84,12 +87,16 @@ class TexReader
     start_index = boundaries[:start]
     end_index = boundaries[:end]
 
-    tex_file = Paperclip.io_adapters.for(@contest.problem_tex).read
+    # KTOM REVIEW 3.7.2
+    tex_file = @source
+    raise PrivateFiles::Invalid if end_index <= start_index
+
     tex_string = tex_file[(start_index + start_separator.length)...end_index]
     preprocessed = tex_string.delete("\n").delete("\t").split('\item')
 
     nest_level = 0
     preprocessed.each_with_object([]) do |item, memo|
+      # KTOM REVIEW 3.7.2
       next memo if item.empty?
 
       nest_level.zero? ? memo << item : memo[-1] += item
@@ -100,10 +107,5 @@ class TexReader
     end
   end
 
-  private def update_contest_pdf
-    filename = "#{@contest.problem_tex.path[0...-3]}pdf"
-    File.open(filename, 'r') do |file|
-      @contest.update(problem_pdf: file)
-    end
-  end
+# KTOM REVIEW 3.7.2
 end
