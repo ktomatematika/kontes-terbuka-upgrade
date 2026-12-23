@@ -3,4 +3,5 @@ function load_colors() {
   $('.btn, .point-image, .has-shade').attr('data-shade', shade);
 }
 
-$(document).on('turbolinks:load', load_colors);
+// KTOM REVIEW 4.1.2 | Render the shared layout
+$(load_colors);

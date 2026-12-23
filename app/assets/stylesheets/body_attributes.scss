@@ -34,3 +34,23 @@
     line-height: 2em;
   }
 }
+
+// KTOM REVIEW 4.1.2 | Render the shared layout
+#top-navbar-container .navbar-header { min-height: 70px; }
+
+.navbar-logout {
+  background: transparent;
+  border: 0;
+  color: #777;
+  display: block;
+  text-align: left;
+  width: 100%;
+  line-height: 2em;
+  padding: 15px;
+  &:hover, &:focus { color: #333; }
+}
+
+@media (max-width: 767px) {
+  .navbar-logout { padding: 10px 15px; }
+  .navbar-fixed-top .navbar-collapse.in { overflow-y: auto; }
+}

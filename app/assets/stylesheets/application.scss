@@ -1,6 +1,20 @@
+// KTOM REVIEW 4.1.1 | Load assets explicitly
 //= require_self
-//= require_tree .
-//= require vendors
+//= require em_fonts
+//= require contests
+//= require award_colors
+//= require body_attributes
+//= require welcome
+//= require home
+//= require faq
+//= require sign
+//= require users
+//= require pagination_and_search
+//= require user_colors
+//= require loading
+//= require nag
+//= require misc
+//= require long_problem
 
 // 'bootstrap-sprockets' must be imported before 'bootstrap' and 'bootstrap/variables'
 @import 'bootstrap-sprockets';
@@ -236,4 +250,28 @@ th {
 
 .ganti-soal {
   cursor: pointer;
+}
+
+// KTOM REVIEW 4.1.1
+#masq-banner {
+  position: sticky;
+  top: 80px;
+  z-index: 1031;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 1em;
+  padding: 6px 12px;
+}
+
+@media (max-width: 767px) {
+  .faq-category { padding: 0.5em 0.25em; }
+  body[info-page] .container { overflow-wrap: anywhere; }
+}
+
+#preferences {
+  .notification { margin-bottom: 10px; }
+  label { cursor: pointer; }
+  .preference-status { font-size: 0.85em; }
 }

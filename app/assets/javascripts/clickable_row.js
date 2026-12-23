@@ -1,4 +1,5 @@
-$(document).on('turbolinks:load', function() {
+// KTOM REVIEW 4.1.2 | Render the shared layout
+$(function() {
   $('.clickable-row').click(function(e) {
     var link = $(e.currentTarget).data('link');
     if (typeof link !== 'undefined') {
