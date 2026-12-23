@@ -1,9 +1,10 @@
 %section
   %h2 Esai
+  -# KTOM REVIEW 4.5.1 | Edit problem details
   - if params[:lp]
-    = link_to 'Uglify', params.except(:lp), class: 'btn'
+    = link_to 'Uglify', admin_contest_path(@contest, params.permit(:lp, :sp).except(:lp)), class: 'btn'
   - else
-    = link_to 'Prettify', params.merge(lp: true), class: 'btn'
+    = link_to 'Prettify', admin_contest_path(@contest, params.permit(:lp, :sp).merge(lp: true)), class: 'btn'
   %table.table
     %tr
       %th No
@@ -23,10 +24,11 @@
         %td= lp.max_score
         %td= link_to 'Edit', [:edit, lp]
         - if can? :destroy, LongProblem
-          %td= link_to 'Hapus', lp, method: :delete,
+          %td= button_to 'Hapus', lp, method: :delete,
             data: { confirm: 'Apakah Anda yakin?' }
-  - if can? :destroy, LongProblem
-    = link_to 'Hapus semua',
+  -# KTOM REVIEW 4.5.1
+  - if can?(:clear_long, @contest) && !@contest.started?
+    = button_to 'Hapus semua',
       contest_long_problems_path(@contest),
       data: { confirm: 'Apakah Anda yakin?' }, method: :delete, class: 'btn'
 
@@ -46,8 +48,8 @@
       .form-group
         = f.label :statement, class: 'col-sm-2'
         .col-sm-10
-          = find_and_preserve do
-            = f.text_area :statement, class: 'form-control'
+          -# KTOM REVIEW 4.5.1
+          = f.text_area :statement, class: 'form-control'
       .form-group
         .col-sm-offset-2.col-sm-4
           = f.submit 'Buat soal', class: 'btn'

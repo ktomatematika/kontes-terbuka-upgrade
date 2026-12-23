@@ -14,8 +14,8 @@
     .form-group
       = f.label :statement, class: 'col-sm-2'
       .col-sm-10
-        = find_and_preserve do
-          = f.text_area :statement, class: 'form-control',
+        -# KTOM REVIEW 4.5.1 | Edit problem details
+        = f.text_area :statement, class: 'form-control',
           disabled: cannot?(:update, @long_problem)
     .form-group
       = f.label :start_time_is_nil, class: 'col-sm-2'
