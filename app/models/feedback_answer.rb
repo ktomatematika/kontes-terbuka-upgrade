@@ -21,8 +21,8 @@
 #  fk_rails_...  (user_contest_id => user_contests.id) ON DELETE => cascade
 #
 class FeedbackAnswer < ActiveRecord::Base
-  has_paper_trail
 
+  # KTOM REVIEW 3.6.3 | Collect feedback answers
   # Associations
   belongs_to :feedback_question
   belongs_to :user_contest
