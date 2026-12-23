@@ -1,0 +1,20 @@
+# KTOM REVIEW 2.2.2 | Use the private PostgreSQL socket
+<%
+  raise "Use local PostgreSQL without URL overrides" if ENV["DATABASE_URL"] || ENV["PRIMARY_DATABASE_URL"]
+  prefix = ENV.fetch("KTOM_DB_PREFIX", "kontes_terbuka_upgrade")
+  raise "Invalid development database prefix" unless prefix.match?(/\Akontes_terbuka_upgrade(?:_[a-z0-9]{1,16})?\z/)
+%>
+default: &default
+  adapter: postgresql
+  username: ktom_app
+  host: <%= File.join(Dir.home, ".local", "share", "ktom-upgrade", "socket").to_json %>
+  encoding: unicode
+  pool: 5
+
+development:
+  <<: *default
+  database: <%= prefix %>_development
+
+test:
+  <<: *default
+  database: <%= prefix %>_test
