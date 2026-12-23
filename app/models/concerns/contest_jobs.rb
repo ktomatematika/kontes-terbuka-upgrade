@@ -4,81 +4,75 @@ module ContestJobs
   extend ActiveSupport::Concern
 
   def prepare_jobs
-    destroy_prepared_jobs
-    jobs_on_contest_end
-    prepare_emails
-    prepare_facebook
-    jobs_on_result_released if changes['result_released'] == [false, true]
-    jobs_on_feedback_time_end
-    backup_files
+    # KTOM REVIEW 3.8.1 | Schedule contest work
+    return unless Rails.env.development? || Rails.env.test?
+
+    if saved_changes.keys.intersect?(%w[start_time end_time feedback_time])
+      destroy_prepared_jobs
+      jobs_on_contest_end
+      prepare_emails
+      jobs_on_feedback_time_end
+      backup_files
+    end
+    jobs_on_result_released if saved_change_to_result_released? && result_released?
   end
 
   private def destroy_prepared_jobs
-    Delayed::Job.where(queue: "contest_#{id}").destroy_all
+    # KTOM REVIEW 3.8.1
+    ContestJob.where(queue: "#{ContestJob::PREFIX}#{id}", priority: 10, failed_at: nil)
+              .where('run_at > ?', Time.current).delete_all
   end
 
   private def jobs_on_contest_end
-    %i[purge_panitia send_most_answers check_submissions].each do |m|
-      do_if_not_time(end_time, self, m)
-    end
+    ContestJob.enqueue(self, 'finish', end_time)
   end
 
   private def prepare_emails
-    e = EmailNotifications.new self
-
     [['contest_starting', start_time], ['contest_ending', end_time],
      ['feedback_ending', feedback_time]].each do |event|
       Notification.where(event: event.first).find_each do |n|
-        do_if_not_time(event.second - n.seconds, e, event.first.to_sym,
-                       n.time_text)
+        ContestJob.enqueue(self, 'notify', event.second - n.seconds.to_i, n.id)
       end
     end
 
-    Notification.where(event: 'contest_started').find_each do
-      do_if_not_time(start_time, e, :contest_started)
+    Notification.where(event: 'contest_started').find_each do |n|
+      ContestJob.enqueue(self, 'notify', start_time, n.id)
     end
   end
 
-  private def prepare_facebook
-    f = FacebookPost.new self
-
-    do_if_not_time(start_time - 1.day, f, :contest_starting, '24 jam')
-    do_if_not_time(start_time, f, :contest_started)
-    do_if_not_time(end_time - 1.day, f, :contest_ending, '24 jam')
-    do_if_not_time(feedback_time - 6.hours, f, :feedback_ending, '6 jam')
-  end
-
+  # KTOM REVIEW 3.8.1
   private def jobs_on_result_released
-    EmailNotifications.new(self).delay(queue: "contest_#{id}").results_released
-    FacebookPost.new(self).delay(queue: "contest_#{id}").results_released
-    delay(queue: "contest_#{id}").refresh
+    notification = Notification.find_by(event: 'results_released')
+    ContestJob.enqueue(self, 'notify', nil, notification.id) if notification
+    ContestJob.enqueue(self, 'refresh')
+    if feedback_closed?
+      ContestJob.enqueue(self, 'finalize')
+      ContestJob.enqueue(self, 'certificates')
+    end
   end
 
+  # KTOM REVIEW 3.8.1
   private def jobs_on_feedback_time_end
-    %i[check_veteran award_points send_certificates refresh].each do |m|
-      do_if_not_time(feedback_time, self, m)
-    end
-    do_if_not_time(feedback_time, FacebookPost.new(self), :certificate_sent)
-
-    c = ContestFileBackup.new
-    do_if_not_time(feedback_time, c, :backup_misc, 1)
-    do_if_not_time(feedback_time, c, :backup_submissions, self, 1)
+    ContestJob.enqueue(self, 'finalize', feedback_time)
+    ContestJob.enqueue(self, 'certificates', feedback_time)
+    ContestJob.enqueue(self, 'refresh', feedback_time)
   end
 
   private def backup_files
-    c = ContestFileBackup.new
-
+    # KTOM REVIEW 3.8.1
     # Backup on end_time - 0, 2, 4, 6, 8, 10, 12 hours
     7.times do |i|
-      do_if_not_time(end_time - (2 * i).hours, c, :backup_submissions, self)
+      ContestJob.enqueue(self, 'backup', end_time - (2 * i).hours)
     end
 
     # Backup on end_time - 1, 2, ... days until contest starts
     day = 1
     loop do
-      do_if_not_time(end_time - day.days, c, :backup_submissions, self)
+      # KTOM REVIEW 3.8.1
+      break if end_time - day.days <= [start_time, Time.current].max
+
+      ContestJob.enqueue(self, 'backup', end_time - day.days)
       day += 1
-      break if end_time - day.days <= start_time
     end
   end
 end

@@ -13,8 +13,8 @@
 #  seconds     :integer
 #
 class Notification < ActiveRecord::Base
-  has_paper_trail
 
+  # KTOM REVIEW 3.8.2 | Manage subscriptions
   # Associations
   has_many :user_notifications
   has_many :users, through: :user_notifications
