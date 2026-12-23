@@ -1,6 +1,7 @@
-$(document).on('turbolinks:load', function() {
+// KTOM REVIEW 4.4.1 | Validate account forms
+$(function() {
   $('#register form').validate({
-    ignore: ':hidden:not([name=recaptcha])',
+    ignore: ':hidden',
 
     // We don't register key up here; there will be a keyup listener
     // where it will call a throttled version of validation. Basically
@@ -19,7 +20,9 @@ $(document).on('turbolinks:load', function() {
         // JSON 'true' when username/email has not been taken and
         // JSON 'false' otherwise.
         remote: {
+          // KTOM REVIEW 4.4.1
           url: '/users/check/',
+          headers: { 'X-CSRF-Token': $('meta[name=csrf-token]').attr('content') },
           type: 'post',
           data: {
             username: function() {
@@ -33,7 +36,9 @@ $(document).on('turbolinks:load', function() {
         email: true,
         // Same as above; sends post data.
         remote: {
+          // KTOM REVIEW 4.4.1
           url: '/users/check/',
+          headers: { 'X-CSRF-Token': $('meta[name=csrf-token]').attr('content') },
           type: 'post',
           data: {
             email: function() {
@@ -64,10 +69,8 @@ $(document).on('turbolinks:load', function() {
         required: true,
       },
       'user[terms_of_service]': {
+        // KTOM REVIEW 4.4.1
         required: true,
-      },
-      'recaptcha': {
-        recaptcha: true,
       },
     },
     messages: {
@@ -105,12 +108,9 @@ $(document).on('turbolinks:load', function() {
         required: 'Tolong masukkan nama sekolah/institusi Anda.',
       },
       'user[terms_of_service]': {
+        // KTOM REVIEW 4.4.1
         required: 'Anda harus menyetujui kebijakan privasi dan ' +
           'syarat dan ketentuan website ini.',
-      },
-      'recaptcha': {
-        recaptcha: 'Tolong centang kotak di atas dan ikuti petunjuk ' +
-          'yang tersedia, bila ada.',
       },
     },
   });

@@ -115,3 +115,10 @@
 .special-fields-error {
   border: #a94442;
 }
+
+// KTOM REVIEW 4.4.1 | Validate account forms
+// Without JS the three forms must remain separately reachable in document flow.
+.sign-grid {
+  position: relative;
+  float: none;
+}

@@ -1,9 +1,17 @@
-.container
+-# KTOM REVIEW 4.4.4 | Save notification preferences
+.container#preferences
   %h1 Ganti Notifikasi
-  - Notification.all.each do |n|
-    %p
-      = check_box_tag n.id, nil,
-        !UserNotification.find_by(notification: n, user: @user).nil?,
-        class: 'notifications-checkbox', data: { create: user_user_notifications_path(@user), delete: delete_user_user_notifications_path(@user) }
-      %label{ for: n.id }= n
+  - create_url = user_user_notifications_path(@user)
+  - delete_url = delete_user_user_notifications_path(@user)
+  - Notification.order(:id).each do |n|
+    - active = @subscriptions.include?(n.id)
+    - field = dom_id(n)
+    %section.notification
+      %span.preference-control{ hidden: true }
+        = check_box_tag field, n.id, active, class: 'notifications-checkbox', data: { create: create_url, delete: delete_url }
+        = label_tag field, n.description
+        %span.preference-status{ role: 'status', 'aria-live' => 'polite' }
+      .preference-fallback
+        = n.description
+        = button_to active ? 'Matikan' : 'Aktifkan', active ? delete_url : create_url, method: active ? :delete : :post, params: { notification_id: n.id }, class: 'btn'
   = link_to 'Kembali', user_path(@user), class: 'btn'

@@ -1,4 +1,5 @@
-$(document).on('turbolinks:load', function() {
+// KTOM REVIEW 4.4.2 | Display and edit profiles
+$(function() {
   function add_search() {
     var search_val = $('#users-search > input').val();
     var search = '';

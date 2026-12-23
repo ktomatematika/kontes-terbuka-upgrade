@@ -9,7 +9,8 @@
           placeholder: 'Username/Email', autofocus: true
         %span.glyphicon.form-glyphicon.form-control-feedback{ 'aria-hidden' => 'true' }
       .form-group.has-feedback
-        = password_field_tag :password, params[:password],
+        -# KTOM REVIEW 4.4.1 | Validate account forms
+        = password_field_tag :password, nil,
           class: 'form-control', placeholder: 'Password'
         = hidden_field_tag 'redirect', params[:redirect]
         %span.glyphicon.form-glyphicon.form-control-feedback.glyphicon-eye-open{ 'aria-hidden' => 'true' }
