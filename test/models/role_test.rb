@@ -21,8 +21,9 @@ require 'test_helper'
 
 class RoleTest < ActiveSupport::TestCase
   test 'role to string' do
+    # KTOM REVIEW 5.2.2 | Check accounts and roles
     assert_equal Role.create(name: 'coba_aja').to_s, 'Coba Aja',
-                 'Referrer to string is not equal to its name title+humanized.'
+                 'Role to string is not equal to its name title+humanized.'
   end
 
   test 'role admins' do

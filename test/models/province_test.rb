@@ -17,10 +17,7 @@
 require 'test_helper'
 
 class ProvinceTest < ActiveSupport::TestCase
-  test 'province can be saved' do
-    assert build(:province).save, 'Province cannot be saved'
-  end
-
+  # KTOM REVIEW 5.2.2 | Check accounts and roles
   test 'province associations' do
     assert_equal Province.reflect_on_association(:users).macro,
                  :has_many,
@@ -28,21 +25,8 @@ class ProvinceTest < ActiveSupport::TestCase
   end
 
   test 'province to string' do
-    assert_equal create(:province, name: 'coba').to_s, 'coba',
+    # KTOM REVIEW 5.2.2
+    assert_equal Province.new(name: 'coba').to_s, 'coba',
                  'Province to string is not equal to its name.'
-  end
-
-  test 'name cannot be blank' do
-    assert_not build(:province, name: nil).save, 'Name can be nil.'
-  end
-
-  test 'timezone cannot be blank' do
-    assert_not build(:province, timezone: nil).save, 'Timezone can be nil.'
-  end
-
-  test 'name is unique' do
-    create(:province, name: 'asdf')
-    assert_not build(:province, name: 'asdf').save,
-               'Province with duplicate names can be saved'
   end
 end

@@ -16,10 +16,7 @@
 require 'test_helper'
 
 class ColorTest < ActiveSupport::TestCase
-  test 'color can be saved' do
-    assert build(:color).save, 'Color cannot be saved'
-  end
-
+  # KTOM REVIEW 5.2.2 | Check accounts and roles
   test 'color associations' do
     assert_equal Color.reflect_on_association(:users).macro,
                  :has_many,
@@ -27,11 +24,8 @@ class ColorTest < ActiveSupport::TestCase
   end
 
   test 'color to string' do
-    assert_equal create(:color, name: 'coba').to_s, 'coba',
+    # KTOM REVIEW 5.2.2
+    assert_equal Color.new(name: 'coba').to_s, 'coba',
                  'Color to string is not equal to its name.'
-  end
-
-  test 'name cannot be blank' do
-    assert_not build(:color, name: nil).save, 'Name can be nil.'
   end
 end

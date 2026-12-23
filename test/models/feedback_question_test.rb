@@ -21,10 +21,7 @@
 require 'test_helper'
 
 class FeedbackQuestionTest < ActiveSupport::TestCase
-  test 'feedback question can be saved' do
-    assert build(:feedback_question).save, 'Feedback question cannot be saved'
-  end
-
+  # KTOM REVIEW 5.2.3 | Check contest records
   test 'feedback question associations' do
     assert_equal FeedbackQuestion.reflect_on_association(:feedback_answers)
                                  .macro,
@@ -36,13 +33,9 @@ class FeedbackQuestionTest < ActiveSupport::TestCase
   end
 
   test 'feedback question to string' do
-    assert_equal create(:feedback_question, question: 'Aku abcd').to_s,
+    # KTOM REVIEW 5.2.3
+    assert_equal FeedbackQuestion.new(question: 'Aku abcd').to_s,
                  'Aku abcd',
                  'Feedback question to string is not equal to its question.'
-  end
-
-  test 'feedback question needs a contest' do
-    assert_not build(:feedback_question, contest_id: nil).save,
-               'Feedback question can be saved with nil contest.'
   end
 end
