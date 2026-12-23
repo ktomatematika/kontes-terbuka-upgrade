@@ -2,8 +2,14 @@
 
 require File.expand_path('boot', __dir__)
 
-require 'rails/all'
-require 'rack/protection'
+# KTOM REVIEW 2.1.4 | Boot the Rails components KTOM uses
+require 'rails'
+require 'active_model/railtie'
+require 'active_record/railtie'
+require 'action_controller/railtie'
+require 'action_view/railtie'
+require 'rails/test_unit/railtie'
+require 'sprockets/railtie'
 
 # Require the gems listed in Gemfile, including any gems
 # you've limited to :test, :development, or :production.
@@ -26,13 +32,10 @@ module KontesTerbuka
     # 'my', 'locales', '*.{rb,yml}').to_s]
     # config.i18n.default_locale = :de
 
-    # Do not swallow errors in after_commit/after_rollback callbacks.
-    config.active_record.raise_in_transactional_callbacks = true
-    config.middleware.use Rack::Protection
-    config.autoload_paths.push("#{config.root}/lib")
-    config.active_job.queue_adapter = :delayed_job
+    # KTOM REVIEW 2.1.4
+    config.load_defaults 8.1
+    config.autoload_lib(ignore: %w[tasks])
+    config.x.ktom_storage = Rails.root.join('storage', Rails.env)
     config.active_record.schema_format = :sql
   end
-
-  Rails.application.routes.default_url_options[:host] = 'localhost:3000'
 end
